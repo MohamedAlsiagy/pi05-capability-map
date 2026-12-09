@@ -810,7 +810,8 @@ side.innerHTML = famTag(`<div class="side-title">π0.5 capability map</div><div 
     ${q.exps.map(x => `<button class="nav-x" type="button" data-go="${x.id}"><i>${x.id}</i><span>${esc(x.name)}</span></button>`).join("")}</div>`).join("")}
   <div class="nav-group" style="--c: var(--c0)"><button class="nav-q" type="button" data-go="compute"><i class="dot"></i><span><b>Method</b>How it was tested</span></button>
     <button class="nav-x" type="button" data-go="compute"><i>1</i><span>How a result is computed</span></button>
-    <button class="nav-x" type="button" data-go="glance"><i>2</i><span>All experiments and time</span></button></div>`);
+    <button class="nav-x" type="button" data-go="glance"><i>2</i><span>All experiments and time</span></button></div>
+  <a class="nav-q" href="pear.html" style="--c: var(--c0); text-decoration: none"><i class="dot"></i><span><b>New · another model</b>PEAR vs π0.5 on the same tests →</span></a>`);
 document.getElementById("fkey").innerHTML = FAM_ORDER.map(f => `<button class="fki${f === "l90" ? " l90" : ""}" type="button" data-go="${FAMS[f].go}" style="--f: var(--f-${f})" title="${FAMS[f].name} · ${FAMS[f].suite}"><i></i>${FAMS[f].short}</button>`).join("");
 
 let cur = 0;

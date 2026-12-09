@@ -1,0 +1,749 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>PEAR vs π0.5</title>
+<link rel="stylesheet" href="fonts/fonts.css">
+<style>
+/* Layout: a presenter app. Left: a menu of the five questions, each with its experiments. Right: one slide at a time.
+   Every experiment slide has the same order: what we did, why, input prompt, video, result, what it means. */
+:root {
+  --bg: #f4f5f7; --panel: #ffffff; --ink: #111418; --ink-2: #39404a; --muted: #67707d; --line: #e0e3e9; --soft: #eef0f4;
+  --c0: #3c4652;
+  --f-kitchen: #1f6fdc; --f-spatial: #5d2aa3; --f-grocery: #22682c; --f-long: #b8327f; --f-l90: #67707d;
+  --good: #1e7a46; --part: #a8650f; --bad: #b8322b; --good-bg: #e2f2e8; --part-bg: #f8eedb; --bad-bg: #f8e2e0;
+  --screen: #16181c;
+  --display: "Archivo", "Helvetica Neue", Arial, sans-serif;
+  --body: "IBM Plex Sans", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0d0f12; --panel: #15181d; --ink: #eceff3; --ink-2: #c3c9d2; --muted: #8e98a6; --line: #262b33; --soft: #1c2027;
+    --c0: #a3adba; --f-kitchen: #9ccaff; --f-spatial: #a77cf4; --f-grocery: #5cbd68; --f-long: #ff8fc8; --f-l90: #8e98a6;
+    --good: #4fc488; --part: #e6a84a; --bad: #f07a70; --good-bg: #142a1e; --part-bg: #2d2313; --bad-bg: #2f1715;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0d0f12; --panel: #15181d; --ink: #eceff3; --ink-2: #c3c9d2; --muted: #8e98a6; --line: #262b33; --soft: #1c2027;
+  --c0: #a3adba; --f-kitchen: #9ccaff; --f-spatial: #a77cf4; --f-grocery: #5cbd68; --f-long: #ff8fc8; --f-l90: #8e98a6;
+  --good: #4fc488; --part: #e6a84a; --bad: #f07a70; --good-bg: #142a1e; --part-bg: #2d2313; --bad-bg: #2f1715;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 400 16px/1.55 var(--body); -webkit-font-smoothing: antialiased; }
+button { font: inherit; color: inherit; }
+.app { display: grid; grid-template-columns: 290px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); height: 100%; }
+.app.closed { grid-template-columns: 0 minmax(0, 1fr); }
+/* menu */
+.side { background: var(--panel); border-right: 1px solid var(--line); overflow-y: auto; padding: 18px 12px 24px; min-width: 0; }
+.app.closed .side { visibility: hidden; padding: 0; border: 0; }
+.side-title { font: 800 19px/1.15 var(--display); padding: 0 8px 4px; letter-spacing: -0.01em; }
+.side-sub { font-size: 12.5px; color: var(--muted); padding: 0 8px 14px; border-bottom: 1px solid var(--line); margin-bottom: 10px; }
+.nav-group { margin: 6px 0 10px; }
+.nav-q { display: grid; grid-template-columns: 10px 1fr; gap: 10px; align-items: start; width: 100%; text-align: left; background: none; border: 0;
+  padding: 8px; border-radius: 8px; cursor: pointer; }
+.nav-q .dot { width: 10px; height: 10px; border-radius: 3px; background: var(--c); margin-top: 6px; }
+.nav-q b { display: block; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--c); font-family: var(--mono); font-weight: 500; }
+.nav-q span { font-size: 14px; font-weight: 600; line-height: 1.3; }
+.nav-x { display: grid; grid-template-columns: 34px 1fr; gap: 8px; width: 100%; text-align: left; background: none; border: 0; padding: 5px 8px 5px 28px;
+  border-radius: 6px; cursor: pointer; font-size: 13.5px; color: var(--ink-2); }
+.nav-x i { font: 500 12px/1.6 var(--mono); font-style: normal; color: var(--c); }
+.nav-q:hover, .nav-x:hover { background: var(--soft); }
+.nav-q.on, .nav-x.on { background: color-mix(in srgb, var(--c) 13%, transparent); }
+.nav-x.on { color: var(--ink); font-weight: 600; }
+.nav-q:focus-visible, .nav-x:focus-visible, .btn:focus-visible, .qcard:focus-visible, .xrow:focus-visible, .fk:focus-visible, .fki:focus-visible { outline: 2px solid var(--ink-2); outline-offset: 2px; }
+/* stage */
+.stage { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; min-width: 0; height: 100%; }
+.top { display: flex; align-items: center; gap: 12px; padding: 10px 20px; border-bottom: 1px solid var(--line); background: var(--panel); min-width: 0; }
+.crumb { font-size: 13.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; flex: 1; }
+.crumb b { color: var(--c); font-weight: 600; }
+.btn { background: var(--soft); border: 1px solid var(--line); border-radius: 8px; padding: 7px 12px; cursor: pointer; font-size: 13.5px; white-space: nowrap; }
+.btn:hover { border-color: var(--muted); }
+.btn:disabled { opacity: 0.4; cursor: default; }
+.scroll { overflow-y: auto; min-width: 0; }
+.slide { max-width: 1260px; margin: 0 auto; padding: 28px 32px 40px; }
+.foot { border-top: 1px solid var(--line); background: var(--panel); }
+.progress { height: 3px; background: var(--soft); }
+.progress span { display: block; height: 100%; background: var(--c); transition: width 0.25s; }
+.foot-in { display: flex; align-items: center; gap: 12px; padding: 9px 20px; }
+.count { font: 500 13px/1 var(--mono); color: var(--muted); }
+.keys { margin-left: 12px; font-size: 12.5px; color: var(--muted); }
+.fkey { display: flex; flex-wrap: wrap; gap: 2px; margin-left: auto; }
+.fki { display: inline-flex; align-items: center; gap: 6px; background: none; border: 1px solid transparent; border-radius: 6px; padding: 4px 7px;
+  cursor: pointer; font: 600 12.5px/1.2 var(--body); color: var(--f); }
+.fki:hover { background: var(--soft); border-color: var(--line); }
+.fki i { width: 9px; height: 9px; border-radius: 2.5px; background: var(--f); }
+.fki.l90 i { background: none; box-shadow: inset 0 0 0 1.75px var(--f); border-radius: 50%; }
+@media (max-width: 1440px) { .keys { display: none; } }
+.keys kbd { font: 500 11.5px/1 var(--mono); border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; padding: 2px 5px; background: var(--soft); }
+/* shared text */
+h1, h2, h3 { font-family: var(--display); letter-spacing: -0.015em; text-wrap: balance; margin: 0; }
+.kicker { font: 500 12.5px/1.4 var(--mono); letter-spacing: 0.04em; color: var(--muted); }
+.chip { display: inline-block; font: 600 12px/1 var(--mono); letter-spacing: 0.05em; text-transform: uppercase; padding: 6px 9px; border-radius: 6px; white-space: nowrap; }
+.chip.good { color: var(--good); background: var(--good-bg); }
+.chip.part { color: var(--part); background: var(--part-bg); }
+.chip.bad { color: var(--bad); background: var(--bad-bg); }
+.chip.info { color: var(--ink-2); background: var(--soft); }
+/* cover */
+.cover h1 { font-size: clamp(32px, 4vw, 48px); line-height: 1.05; font-weight: 800; margin: 10px 0 16px; max-width: 22ch; }
+.cover-answer { font-size: 19px; max-width: 64ch; color: var(--ink-2); margin: 0 0 26px; }
+.cover-answer b { color: var(--ink); }
+.qcards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 14px; }
+.qcard { text-align: left; background: var(--panel); border: 1px solid var(--line); border-top: 4px solid var(--c); border-radius: 10px; padding: 14px 16px 16px;
+  cursor: pointer; display: grid; gap: 8px; }
+.qcard:hover { border-color: var(--c); }
+.qcard .qn { font: 500 11.5px/1 var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--c); }
+.qcard h3 { font-size: 19px; line-height: 1.2; }
+.qcard p { margin: 0; font-size: 14.5px; color: var(--ink-2); }
+.facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 14px; margin-top: 28px; padding-top: 20px; border-top: 1px solid var(--line); }
+.fact b { display: block; font: 800 28px/1.1 var(--display); font-variant-numeric: tabular-nums; }
+.fact span { font-size: 13.5px; color: var(--muted); }
+/* question slide */
+.qhead { display: grid; gap: 10px; margin-bottom: 22px; }
+.qhead .qn { font: 500 13px/1 var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--c); }
+.qhead h2 { font-size: clamp(28px, 3.4vw, 40px); line-height: 1.08; font-weight: 800; }
+.qline { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+.qline p { margin: 0; font-size: 18px; color: var(--ink-2); max-width: 70ch; }
+.findings { list-style: none; margin: 0 0 26px; padding: 0; display: grid; gap: 10px; max-width: 900px; }
+.findings li { background: var(--panel); border: 1px solid var(--line); border-left: 4px solid var(--c); border-radius: 8px; padding: 11px 14px; font-size: 16.5px; }
+.findings b { font-variant-numeric: tabular-nums; }
+.xlist-t { font: 500 12px/1 var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin: 0 0 10px; }
+.xlist { display: grid; gap: 8px; }
+.xrow { display: grid; grid-template-columns: 48px minmax(0, 260px) minmax(0, 1fr) 20px; gap: 14px; align-items: center; text-align: left;
+  background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 11px 14px; cursor: pointer; }
+.xrow:hover { border-color: var(--c); }
+.xrow .id { font: 600 14px/1 var(--mono); color: var(--c); }
+.xrow .nm { font-weight: 600; }
+.xrow .rs { font-size: 14.5px; color: var(--ink-2); }
+.xrow .ar { color: var(--muted); }
+/* experiment slide */
+.xhead { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-bottom: 10px; }
+.xid { font: 700 15px/1 var(--mono); color: var(--panel); background: var(--c); padding: 8px 10px; border-radius: 8px; }
+.xhead h2 { font-size: clamp(26px, 3vw, 36px); line-height: 1.1; font-weight: 800; }
+.xmeta { display: flex; flex-wrap: wrap; gap: 8px 24px; margin: 0 0 22px; font-size: 14.5px; color: var(--ink-2); }
+.xmeta > span { display: inline-flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; }
+.xmeta b { font: 500 11.5px/1 var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.xbody { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 26px; align-items: start; }
+.blk { display: grid; gap: 6px; }
+.blk + .blk { margin-top: 18px; }
+.blk h4 { margin: 0; font: 500 12px/1 var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--c); }
+.blk p { margin: 0; font-size: 16.5px; }
+.blk p.why { color: var(--ink-2); }
+.prompts { display: grid; gap: 7px; }
+.prompt { display: grid; gap: 3px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 8px 11px; }
+.prompt small { font: 500 11.5px/1.2 var(--mono); color: var(--muted); letter-spacing: 0.02em; }
+.prompt code { font: 500 14.5px/1.4 var(--mono); color: var(--ink); overflow-wrap: anywhere; }
+.prompt code.none { color: var(--muted); font-style: italic; }
+.media { display: grid; gap: 14px; }
+.vid { display: grid; gap: 6px; }
+video { width: 100%; height: auto; display: block; border-radius: 8px; background: var(--screen); }
+.vcap { font-size: 14px; color: var(--ink-2); }
+.offline { border: 1px dashed color-mix(in srgb, var(--c) 45%, var(--line)); border-radius: 10px; padding: 11px 14px; margin: -6px 0 20px;
+  background: color-mix(in srgb, var(--c) 6%, var(--panel)); color: var(--ink-2); font-size: 15px; }
+.offline b { color: var(--c); font: 600 12px/1 var(--mono); letter-spacing: 0.08em; text-transform: uppercase; margin-right: 8px; }
+.xbody.solo { grid-template-columns: minmax(0, 1fr); }
+.xbody.solo .cols2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap: 26px; align-items: start; }
+.xbody.solo .blk + .blk { margin-top: 0; }
+.xfoot { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 26px; margin-top: 26px; padding-top: 22px; border-top: 1px solid var(--line); align-items: start; }
+.groups { display: grid; gap: 16px; }
+.group { display: grid; gap: 6px; }
+.gt { font-size: 13.5px; font-weight: 600; color: var(--ink-2); }
+.bar { display: grid; grid-template-columns: minmax(0, 240px) minmax(60px, 1fr) 70px; gap: 12px; align-items: center; font-size: 14.5px; }
+.bar .lab { overflow-wrap: anywhere; }
+.track { height: 12px; background: var(--soft); border-radius: 6px; overflow: hidden; }
+.fill { display: block; height: 100%; background: var(--c); border-radius: 0 5px 5px 0; }
+.bar.ref .fill { background: color-mix(in srgb, var(--muted) 55%, transparent); }
+.bar.ref .lab { color: var(--muted); }
+.bar.fb .fill { background: var(--f); }
+.bar.fb.ref .fill { background: color-mix(in srgb, var(--f) 34%, var(--panel)); }
+.bar.hatch .fill { background: repeating-linear-gradient(135deg, var(--f) 0 4px, color-mix(in srgb, var(--f) 35%, var(--panel)) 4px 7px); }
+.val { font: 600 14px/1 var(--mono); text-align: right; font-variant-numeric: tabular-nums; }
+.meaning { background: color-mix(in srgb, var(--c) 9%, var(--panel)); border: 1px solid color-mix(in srgb, var(--c) 35%, transparent); border-radius: 10px; padding: 16px 18px; }
+.meaning h4 { margin: 0 0 8px; font: 500 12px/1 var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--c); }
+.meaning p { margin: 0; font-size: 18px; font-weight: 600; line-height: 1.45; }
+.matrix { border-collapse: separate; border-spacing: 4px; font: 500 13.5px/1.2 var(--mono); width: 100%; }
+.matrix th { font: 600 12px/1.2 var(--body); color: var(--muted); padding: 4px; }
+.matrix th.r { text-align: right; padding-right: 8px; white-space: nowrap; }
+.matrix td { text-align: center; padding: 9px 4px; border-radius: 6px; font-variant-numeric: tabular-nums; }
+.matrix td.tr { outline: 2px solid var(--ink); outline-offset: -2px; font-weight: 700; }
+.matrix td.na { color: var(--muted); }
+.mx-wrap { overflow-x: auto; }
+.mx-key { font-size: 13px; color: var(--muted); }
+.chart text { fill: var(--muted); font: 12px var(--mono); }
+.chart .gl { stroke: var(--line); }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 13px; color: var(--ink-2); }
+.legend i { display: inline-block; width: 16px; height: 3px; border-radius: 2px; vertical-align: middle; margin-right: 6px; }
+.legend i.dash { background: repeating-linear-gradient(90deg, var(--lc) 0 5px, transparent 5px 8px); }
+.legend i.dot { background: repeating-linear-gradient(90deg, var(--lc) 0 2px, transparent 2px 5px); }
+/* training data */
+.tline { font-size: 18px; color: var(--ink-2); max-width: 72ch; margin: 0 0 20px; }
+.envbox { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; font-size: 15.5px; color: var(--ink-2); max-width: 980px; }
+.envbox b { color: var(--ink); }
+.suites { width: 100%; border-collapse: collapse; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; margin: 18px 0; }
+.suites th, .suites td { text-align: left; padding: 11px 14px; border-bottom: 1px solid var(--line); vertical-align: top; font-size: 15px; }
+.suites th { font: 500 12px/1.2 var(--mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+.suites tr:last-child td { border-bottom: 0; }
+.suites tr.go-row { cursor: pointer; }
+.suites tr.go-row:hover td { background: var(--soft); }
+.suites td.num { font: 600 15px/1.3 var(--mono); font-variant-numeric: tabular-nums; }
+.suites td.nm { font-weight: 600; white-space: nowrap; }
+.suites td.nm small { display: block; font: 500 12px/1.4 var(--mono); color: var(--muted); }
+.goal-wrap .scene-img { border: 2px solid var(--c); }
+.why-note { border-left: 4px solid var(--c0); background: var(--panel); border-radius: 8px; padding: 11px 14px; font-size: 15.5px; max-width: 980px; }
+.goal-wrap { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 24px; align-items: start; }
+.scene-img { width: 100%; max-width: 100%; aspect-ratio: 1 / 1; object-fit: cover; display: block; border-radius: 10px; border: 1px solid var(--line); background: var(--screen); }
+.tasklist { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.tasklist li { display: grid; grid-template-columns: 26px minmax(0, 1fr) auto; gap: 10px; align-items: baseline; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 9px 12px; }
+.tasklist .i { font: 600 12.5px/1 var(--mono); color: var(--muted); }
+.tasklist q { font: 500 14.5px/1.4 var(--mono); quotes: "“" "”"; overflow-wrap: anywhere; }
+.tasklist .d { font: 500 12px/1 var(--mono); color: var(--muted); white-space: nowrap; }
+.scene-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); gap: 14px; }
+.scene-card { background: var(--panel); border: 1px solid var(--line); border-top: 4px solid var(--c); border-radius: 10px; overflow: hidden; display: grid; align-content: start; }
+.scene-card .scene-img { border: 0; border-radius: 0; }
+.scene-card .sb { padding: 10px 12px 12px; display: grid; gap: 6px; }
+.scene-card .rm { font: 600 12px/1 var(--mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+.scene-card q { font: 500 13.5px/1.4 var(--mono); quotes: "“" "”"; overflow-wrap: anywhere; display: block; }
+.scene-card .d { font: 500 12px/1 var(--mono); color: var(--muted); }
+.scene-card.shared { outline: 2px solid var(--c); outline-offset: -2px; }
+.scene-card .two { font: 600 11.5px/1 var(--mono); color: var(--c); }
+@media (max-width: 1080px) { .goal-wrap { grid-template-columns: minmax(0, 1fr); } }
+/* method: computation and the overview table */
+.steps { list-style: none; counter-reset: st; margin: 0; padding: 0; display: grid; gap: 10px; max-width: 1000px; }
+.steps li { counter-increment: st; display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 12px; align-items: start; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; font-size: 15.5px; }
+.steps li::before { content: counter(st); font: 700 15px/30px var(--mono); text-align: center; width: 30px; height: 30px; border-radius: 8px; background: var(--soft); color: var(--ink); }
+.steps b { color: var(--ink); }
+.defs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 12px; margin: 0 0 20px; }
+.def { background: var(--panel); border: 1px solid var(--line); border-top: 3px solid var(--c0); border-radius: 10px; padding: 12px 14px; }
+.def b { display: block; font: 700 17px/1.2 var(--display); margin-bottom: 4px; }
+.def span { font-size: 14.5px; color: var(--ink-2); }
+.timebox { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 14px; margin: 0 0 18px; }
+.tcard { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; }
+.tcard h3 { font-size: 17px; margin-bottom: 4px; }
+.tcard .big { font: 800 30px/1.1 var(--display); font-variant-numeric: tabular-nums; }
+.tcard ul { margin: 8px 0 0; padding-left: 18px; font-size: 14.5px; color: var(--ink-2); display: grid; gap: 4px; }
+.glance-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); }
+.glance { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+.glance th, .glance td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.glance th { font: 500 11.5px/1.2 var(--mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); position: sticky; top: 0; background: var(--panel); }
+.glance td.id { font: 700 13px/1.3 var(--mono); color: var(--c); white-space: nowrap; }
+.glance td.n, .glance td.t { font: 500 13px/1.3 var(--mono); font-variant-numeric: tabular-nums; white-space: nowrap; text-align: right; }
+.glance tr.qrow td { background: var(--soft); font: 600 12.5px/1.2 var(--body); color: var(--c); padding: 7px 10px; }
+.glance tr.total td { font-weight: 700; border-top: 2px solid var(--line); }
+.glance tr.go-row { cursor: pointer; }
+.glance tr.go-row:hover td { background: color-mix(in srgb, var(--c) 7%, var(--panel)); }
+/* scene families: each family's colour follows its name everywhere (text, bars, videos, tables) */
+.f-kitchen { --f: var(--f-kitchen); } .f-spatial { --f: var(--f-spatial); } .f-grocery { --f: var(--f-grocery); } .f-long { --f: var(--f-long); } .f-l90 { --f: var(--f-l90); }
+.fam { color: var(--f); font-weight: 600; white-space: nowrap; }
+.fam::before { content: ""; display: inline-block; width: 0.6em; height: 0.6em; border-radius: 0.16em; background: var(--f); margin: 0 0.3em 0 0.08em; vertical-align: 0.04em; }
+.fam.f-l90::before { background: none; box-shadow: inset 0 0 0 0.13em var(--f); border-radius: 50%; }
+h2 .fam, .meaning .fam, b .fam, .xrow .nm .fam, .nav-x .fam { font-weight: inherit; }
+.famkey { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: -8px 0 24px; }
+.famkey .fk-t { font: 500 12px/1.2 var(--mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); margin-right: 4px; }
+.fk { display: inline-grid; grid-template-columns: 12px auto; column-gap: 8px; align-items: center; text-align: left; background: var(--panel);
+  border: 1px solid var(--line); border-radius: 8px; padding: 7px 12px 7px 10px; cursor: pointer; }
+.fk:hover { border-color: var(--f); }
+.fk i { grid-row: span 2; width: 12px; height: 12px; border-radius: 3px; background: var(--f); }
+.fk.l90 i { background: none; box-shadow: inset 0 0 0 2px var(--f); border-radius: 50%; }
+.fk b { color: var(--f); font-size: 14.5px; line-height: 1.25; }
+.fk span { font-size: 12.5px; color: var(--muted); line-height: 1.3; }
+.famkey .fk-n { font-size: 12.5px; color: var(--muted); }
+.sq { display: inline-block; width: 10px; height: 10px; border-radius: 3px; background: var(--f); margin-right: 3px; vertical-align: -1px; }
+.sq.ring { background: none; box-shadow: inset 0 0 0 2px var(--f); border-radius: 50%; }
+.glance td.sc { white-space: nowrap; }
+.nav-x i.sw { width: 10px; height: 10px; border-radius: 3px; background: var(--c); margin: 6px 0 0 12px; }
+.nav-x b { color: var(--c); font-weight: 600; display: block; line-height: 1.3; }
+.nav-x small { display: block; font: 500 11.5px/1.35 var(--mono); color: var(--muted); }
+@media (max-width: 1080px) { .xbody, .xfoot { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 860px) {
+  .app, .app.closed { grid-template-columns: minmax(0, 1fr); }
+  .side { position: fixed; inset: 0 auto 0 0; width: min(86vw, 320px); z-index: 20; box-shadow: 0 0 40px rgba(0,0,0,0.25); }
+  .app.closed .side { display: none; }
+  .slide { padding: 20px 16px 32px; }
+  .keys, .fkey { display: none; }
+  .xrow { grid-template-columns: 44px minmax(0, 1fr); }
+  .xrow .rs { grid-column: 2; } .xrow .ar { display: none; }
+  .bar { grid-template-columns: minmax(0, 130px) minmax(40px, 1fr) 58px; }
+  .top { padding: 10px 16px; }
+}
+@media (prefers-reduced-motion: no-preference) { .slide.enter { animation: enter 0.22s ease-out; } }
+@keyframes enter { from { opacity: 0.35; transform: translateY(5px); } to { opacity: 1; transform: none; } }
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <aside class="side" id="side" aria-label="Questions and experiments"></aside>
+  <div class="stage">
+    <header class="top">
+      <button class="btn" id="menu" type="button" aria-label="Show or hide the menu">☰ Menu</button>
+      <div class="crumb" id="crumb"></div>
+      <button class="btn" id="theme" type="button">Light / dark</button>
+      <button class="btn" id="full" type="button">Full screen</button>
+    </header>
+    <div class="scroll" id="scroll"><main class="slide" id="slide"></main></div>
+    <footer class="foot">
+      <div class="progress"><span id="prog"></span></div>
+      <div class="foot-in">
+        <button class="btn" id="prev" type="button">← Back</button>
+        <button class="btn" id="next" type="button">Next →</button>
+        <span class="count" id="count"></span>
+        <span class="fkey" id="fkey" aria-label="Scene family colours"></span>
+        <span class="keys"><kbd>←</kbd> <kbd>→</kbd> slides · <kbd>F</kbd> full screen · <kbd>M</kbd> menu · <kbd>T</kbd> light / dark</span>
+      </div>
+    </footer>
+  </div>
+</div>
+
+<script>
+const MEDIA = window.INLINE_MEDIA, BLOBS = {};
+function blobUrl(b64, type) {  // single-file build: media travel inside the page
+  const bytes = atob(b64), arr = new Uint8Array(bytes.length);
+  for (let i = 0; i < bytes.length; i++) arr[i] = bytes.charCodeAt(i);
+  return URL.createObjectURL(new Blob([arr], { type }));
+}
+const media = (name, ext, type) => MEDIA ? (BLOBS[name + ext] = BLOBS[name + ext] || blobUrl(MEDIA[ext][name], type)) : "videos/" + name + "." + ext;
+const sceneImg = name => MEDIA ? (BLOBS["s:" + name] = BLOBS["s:" + name] || blobUrl(MEDIA.scene[name], "image/jpeg")) : "scenes/" + name + ".jpg";
+// Scene families. Every mention of a family (kitchen, grocery scenes, ...) is shown in its colour, on every slide.
+const FAMS = {
+  kitchen: { name: "Kitchen", one: "Kitchen", short: "kitchen", suite: "LIBERO-Goal", what: "1 kitchen, 10 tasks", go: "train-goal" },
+  spatial: { name: "Spatial scenes", one: "Spatial scene", short: "spatial", suite: "LIBERO-Spatial", what: "10 layouts, 1 task each", go: "train-spatial" },
+  grocery: { name: "Grocery scenes", one: "Grocery scene", short: "grocery", suite: "LIBERO-Object", what: "10 scenes, 1 task each", go: "train-object" },
+  long: { name: "LIBERO-10", one: "LIBERO-10", short: "LIBERO-10", suite: "long two-part tasks", what: "9 rooms, 10 tasks", go: "train-10" },
+  l90: { name: "LIBERO-90", one: "LIBERO-90", short: "LIBERO-90", suite: "never trained", what: "used in E1", go: "E1" } };
+const FAM_ORDER = ["kitchen", "spatial", "grocery", "long"];  // PEAR ran no LIBERO-90 task
+// one alternative per family, in FAM_ORDER-independent priority: "new kitchen" (LIBERO-90) before "kitchen", "long LIBERO-10 tasks" as one phrase
+const FAM_KEYS = ["l90", "long", "kitchen", "grocery", "spatial"];
+const FAM_RE = /\b(LIBERO-90|new kitchens?(?: and living rooms)?|new scenes?)\b|\b((?:long )?LIBERO-10(?: two-part)?(?: tasks?)?|(?:long|two-part) tasks?)\b|\b(LIBERO-Goal(?: kitchen)?|kitchen)\b|\b(LIBERO-Object|grocery scenes?|groceries|grocery)\b|\b(LIBERO-Spatial|spatial scenes?|spatial)\b/gi;
+const FAM_ONE = new RegExp(FAM_RE.source, "i");
+const famOf = text => { const m = FAM_ONE.exec(text || ""); return m ? FAM_KEYS[m.slice(1, 6).findIndex(x => x !== undefined)] : null; };
+// Colour the family words in rendered HTML: text only (never inside tags), and not inside <code>, <q>, or elements marked .fam / .nt
+function famTag(html) {
+  let until = null;
+  return String(html).split(/(<[^>]*>)/).map(part => {
+    if (part[0] === "<") {
+      if (until) { if (part === until) until = null; }
+      else { const m = /^<(code|q)\b/.exec(part) || /^<(\w+)\b[^>]*\bclass="[^"]*\b(?:fam|nt)\b/.exec(part); if (m) until = "</" + m[1] + ">"; }
+      return part;
+    }
+    return until ? part : part.replace(FAM_RE, (m, ...g) => `<span class="fam f-${FAM_KEYS[g.slice(0, 5).findIndex(x => x !== undefined)]}">${m}</span>`);
+  }).join("");
+}
+const famSpan = (f, text) => `<span class="fam f-${f}">${esc(text)}</span>`;
+// scenes each experiment ran in (k kitchen, s spatial, g grocery, l LIBERO-10, n LIBERO-90); from vla_lab/diag task selection
+const XFAMS = { BL: "ksgl", SET: "ksgl", A1e: "ksgl", A1: "ksgl", A2: "k", A3: "ksgl", B1: "ksg", B2: "k", B3: "ksg", B5: "ksg", C1: "sg", C2: "kg", C3: "ksg", C4: "ksg", C5: "ksgl",
+  D1: "ksg", D2: "k", D3: "l", D4: "k", E1: "n", E2: "ksg", E3: "ksg", E4: "ksg", E5: "ksg", H1: "k", H2: "ksg", H3: "ksg", H4: "ksg", F1: "k", F2: "k", F3: "k" };
+const famsOf = id => (XFAMS[id] || "").split("").map(ch => ({ k: "kitchen", s: "spatial", g: "grocery", l: "long", n: "l90" })[ch]);
+const soleFam = id => { const f = famsOf(id); return f.length === 1 ? f[0] : null; };
+const famDots = id => famsOf(id).map(f => `<i class="sq${f === "l90" ? " ring" : ""}" style="--f: var(--f-${f})" title="${FAMS[f].name}"></i>`).join("");
+const vid = (name, cap, fam, label) => ({ get src() { return media(name, "mp4", "video/mp4"); }, get poster() { return media(name, "jpg", "image/jpeg"); },
+  cap, fam, label: label || FAMS[fam].one });
+const SAME = "(unchanged: each task's own trained instruction)";
+
+const PEAR = {"units": [["A1", "libero_10", "libero_10_orig_KITCHEN_SCENE3_turn_on_the_stove_and_put_the_moka_pot_on_it", "turn on the stove and put the moka pot on it", false, true, "context", 22.0, 22, 64030], ["A1", "libero_10", "libero_10_orig_KITCHEN_SCENE4_put_the_black_bowl_in_the_bottom_drawer_of_the_cabinet_and_close_it", "put the black bowl in the bottom drawer of the cabinet and close it", false, true, "context", 24.1, 12, 69978], ["A1", "libero_10", "libero_10_orig_KITCHEN_SCENE6_put_the_yellow_and_white_mug_in_the_microwave_and_close_it", "put the yellow and white mug in the microwave and close it", false, true, "context", 24.1, 12, 69977], ["A1", "libero_10", "libero_10_orig_KITCHEN_SCENE8_put_both_moka_pots_on_the_stove", "put both moka pots on the stove", false, true, "context", 24.3, 9, 71830], ["A1", "libero_10", "libero_10_orig_LIVING_ROOM_SCENE1_put_both_the_alphabet_soup_and_the_cream_cheese_box_in_the_basket", "put both the alphabet soup and the cream cheese box in the basket", false, true, "context", 22.3, 21, 64396], ["A1", "libero_10", "libero_10_orig_LIVING_ROOM_SCENE2_put_both_the_alphabet_soup_and_the_tomato_sauce_in_the_basket", "put both the alphabet soup and the tomato sauce in the basket", false, true, "context", 24.2, 12, 69973], ["A1", "libero_10", "libero_10_orig_LIVING_ROOM_SCENE2_put_both_the_cream_cheese_box_and_the_butter_in_the_basket", "put both the cream cheese box and the butter in the basket", true, true, "ok", 3.0, 18, 8676], ["A1", "libero_10", "libero_10_orig_LIVING_ROOM_SCENE5_put_the_white_mug_on_the_left_plate_and_put_the_yellow_and_white_mug_on_the_right_plate", "put the white mug on the left plate and put the yellow and white mug on the right plate", false, true, "context", 23.9, 12, 69957], ["A1", "libero_10", "libero_10_orig_LIVING_ROOM_SCENE6_put_the_white_mug_on_the_plate_and_put_the_chocolate_pudding_to_the_right_of_the_plate", "put the white mug on the plate and put the chocolate pudding to the right of the plate", false, true, "context", 21.0, 30, 58809], ["A1", "libero_10", "libero_10_orig_STUDY_SCENE1_pick_up_the_book_and_place_it_in_the_back_compartment_of_the_caddy", "pick up the book and place it in the back compartment of the caddy", false, true, "context", 24.5, 8, 72441], ["A1", "libero_goal", "libero_goal_orig_open_the_middle_drawer_of_the_cabinet", "open the middle drawer of the cabinet", false, false, "context", 25.2, 9, 71828], ["A1", "libero_goal", "libero_goal_orig_open_the_top_drawer_and_put_the_bowl_inside", "open the top drawer and put the bowl inside", false, true, "context", 24.6, 9, 71834], ["A1", "libero_goal", "libero_goal_orig_push_the_plate_to_the_front_of_the_stove", "push the plate to the front of the stove", false, true, "context", 24.2, 11, 70601], ["A1", "libero_goal", "libero_goal_orig_put_the_bowl_on_the_plate", "put the bowl on the plate", true, true, "ok", 1.7, 11, 5080], ["A1", "libero_goal", "libero_goal_orig_put_the_bowl_on_the_stove", "put the bowl on the stove", true, true, "ok", 3.0, 10, 9208], ["A1", "libero_goal", "libero_goal_orig_put_the_bowl_on_top_of_the_cabinet", "put the bowl on top of the cabinet", true, true, "ok", 5.2, 12, 15793], ["A1", "libero_goal", "libero_goal_orig_put_the_cream_cheese_in_the_bowl", "put the cream cheese in the bowl", true, true, "ok", 3.7, 15, 11119], ["A1", "libero_goal", "libero_goal_orig_put_the_wine_bottle_on_the_rack", "put the wine bottle on the rack", false, true, "context", 24.8, 7, 73078], ["A1", "libero_goal", "libero_goal_orig_put_the_wine_bottle_on_top_of_the_cabinet", "put the wine bottle on top of the cabinet", true, true, "ok", 4.0, 11, 12070], ["A1", "libero_goal", "libero_goal_orig_turn_on_the_stove", "turn on the stove", true, true, "ok", 2.9, 6, 8846], ["A1", "libero_object", "libero_object_orig_pick_up_the_alphabet_soup_and_place_it_in_the_basket", "pick up the alphabet soup and place it in the basket", true, true, "ok", 5.3, 13, 16247], ["A1", "libero_object", "libero_object_orig_pick_up_the_bbq_sauce_and_place_it_in_the_basket", "pick up the bbq sauce and place it in the basket", true, true, "ok", 7.1, 10, 21711], ["A1", "libero_object", "libero_object_orig_pick_up_the_butter_and_place_it_in_the_basket", "pick up the butter and place it in the basket", true, true, "ok", 5.7, 13, 17180], ["A1", "libero_object", "libero_object_orig_pick_up_the_chocolate_pudding_and_place_it_in_the_basket", "pick up the chocolate pudding and place it in the basket", true, true, "ok", 1.8, 8, 5358], ["A1", "libero_object", "libero_object_orig_pick_up_the_cream_cheese_and_place_it_in_the_basket", "pick up the cream cheese and place it in the basket", true, true, "ok", 3.1, 11, 9442], ["A1", "libero_object", "libero_object_orig_pick_up_the_ketchup_and_place_it_in_the_basket", "pick up the ketchup and place it in the basket", true, true, "ok", 7.0, 13, 21438], ["A1", "libero_object", "libero_object_orig_pick_up_the_milk_and_place_it_in_the_basket", "pick up the milk and place it in the basket", false, true, "context", 24.2, 11, 70591], ["A1", "libero_object", "libero_object_orig_pick_up_the_orange_juice_and_place_it_in_the_basket", "pick up the orange juice and place it in the basket", true, true, "ok", 1.7, 10, 5137], ["A1", "libero_object", "libero_object_orig_pick_up_the_salad_dressing_and_place_it_in_the_basket", "pick up the salad dressing and place it in the basket", true, true, "ok", 2.6, 10, 7929], ["A1", "libero_object", "libero_object_orig_pick_up_the_tomato_sauce_and_place_it_in_the_basket", "pick up the tomato sauce and place it in the basket", true, true, "ok", 3.6, 8, 10983], ["A1", "libero_spatial", "libero_spatial_orig_pick_up_the_black_bowl_between_the_plate_and_the_ramekin_and_place_it_on_the_plate", "pick up the black bowl between the plate and the ramekin and place it on the plate", true, true, "ok", 1.7, 10, 5053], ["A1", "libero_spatial", "libero_spatial_orig_pick_up_the_black_bowl_from_table_center_and_place_it_on_the_plate", "pick up the black bowl from table center and place it on the plate", false, true, "parse", 1.1, 1, 3176], ["A1", "libero_spatial", "libero_spatial_orig_pick_up_the_black_bowl_in_the_top_drawer_of_the_wooden_cabinet_and_place_it_on_the_plate", "pick up the black bowl in the top drawer of the wooden cabinet and place it on the plate", true, true, "ok", 13.8, 12, 41143], ["A1", "libero_spatial", "libero_spatial_orig_pick_up_the_black_bowl_next_to_the_cookie_box_and_place_it_on_the_plate", "pick up the black bowl next to the cookie box and place it on the plate", true, true, "ok", 4.3, 13, 13061], ["A1", "libero_spatial", "libero_spatial_orig_pick_up_the_black_bowl_next_to_the_plate_and_place_it_on_the_plate", "pick up the black bowl next to the plate and place it on the plate", true, true, "ok", 9.7, 12, 29275], ["A1", "libero_spatial", "libero_spatial_orig_pick_up_the_black_bowl_next_to_the_ramekin_and_place_it_on_the_plate", "pick up the black bowl next to the ramekin and place it on the plate", true, true, "ok", 2.1, 11, 6233], ["A1", "libero_spatial", "libero_spatial_orig_pick_up_the_black_bowl_on_the_cookie_box_and_place_it_on_the_plate", "pick up the black bowl on the cookie box and place it on the plate", false, true, "context", 23.9, 14, 68742], ["A1", "libero_spatial", "libero_spatial_orig_pick_up_the_black_bowl_on_the_ramekin_and_place_it_on_the_plate", "pick up the black bowl on the ramekin and place it on the plate", true, true, "ok", 4.6, 12, 13873], ["A1", "libero_spatial", "libero_spatial_orig_pick_up_the_black_bowl_on_the_stove_and_place_it_on_the_plate", "pick up the black bowl on the stove and place it on the plate", true, true, "ok", 2.3, 13, 6748], ["A1", "libero_spatial", "libero_spatial_orig_pick_up_the_black_bowl_on_the_wooden_cabinet_and_place_it_on_the_plate", "pick up the black bowl on the wooden cabinet and place it on the plate", false, true, "steps", 7.3, 20, 21457], ["B1", "libero_goal", "libero_goal_ext_dim1_change_object_ext_02_wine_bottle_to_stove", "put the wine bottle on the stove", true, false, "ok", 11.3, 10, 34265], ["B1", "libero_goal", "libero_goal_ext_dim1_change_object_ext_03_cream_cheese_to_stove", "put the cream cheese on the stove", true, false, "ok", 2.1, 10, 6306], ["B1", "libero_goal", "libero_goal_ext_dim1_change_object_ext_05_cream_cheese_to_cabinet", "put the cream cheese on top of the cabinet", true, false, "ok", 3.7, 12, 11253], ["B1", "libero_goal", "libero_goal_ext_dim1_change_object_ext_06_wine_bottle_to_plate", "put the wine bottle on the plate", true, true, "context", 23.0, 22, 63800], ["B1", "libero_goal", "libero_goal_ext_dim1_change_object_ext_07_cream_cheese_to_plate", "put the cream cheese on the plate", false, true, "context", 21.6, 26, 61322], ["B1", "libero_goal", "libero_goal_ext_dim1_change_object_ext_09_cream_cheese_to_top_drawer", "open the top drawer and put the cream cheese inside", false, false, "context", 25.1, 8, 72448], ["B1", "libero_goal", "libero_goal_ext_dim1_change_object_ext_11_bottom_drawer", "open the bottom drawer of the cabinet", false, false, "context", 24.5, 11, 70586], ["B1", "libero_goal", "libero_goal_ext_dim1_change_object_ext_12_bowl_to_stove_front", "put the bowl in front of the stove", false, false, "context", 24.1, 17, 66881], ["B1", "libero_goal", "libero_goal_ext_dim2_change_target_put_the_wine_bottle_in_front_of_the_stove", "put the wine bottle in front of the stove", false, false, "context", 23.6, 13, 69364], ["B1", "libero_object", "libero_object_ext_dim1_change_object_ext_01_scene0_salad_dressing", "Pick the salad dressing and place it in the basket", true, true, "ok", 1.8, 9, 5435], ["B1", "libero_object", "libero_object_ext_dim1_change_object_ext_02_scene0_cream_cheese", "Pick the cream cheese and place it in the basket", true, false, "ok", 1.7, 8, 5108], ["B1", "libero_object", "libero_object_ext_dim1_change_object_ext_03_scene1_alphabet_soup", "Pick the alphabet soup and place it in the basket", true, true, "ok", 4.5, 13, 13666], ["B1", "libero_object", "libero_object_ext_dim1_change_object_ext_04_scene1_butter", "Pick the butter and place it in the basket", false, false, "context", 24.6, 9, 71840], ["B1", "libero_object", "libero_object_ext_dim1_change_object_ext_05_scene2_milk", "Pick the milk and place it in the basket", true, false, "ok", 16.3, 11, 48795], ["B1", "libero_object", "libero_object_ext_dim1_change_object_ext_06_scene2_tomato_sauce", "Pick the tomato sauce and place it in the basket", true, false, "ok", 7.6, 13, 23061], ["B1", "libero_object", "libero_object_ext_dim1_change_object_ext_07_scene3_ketchup", "Pick the ketchup and place it in the basket", false, false, "context", 24.0, 12, 69987], ["B1", "libero_object", "libero_object_ext_dim1_change_object_ext_08_scene3_chocolate_pudding", "Pick the chocolate pudding and place it in the basket", true, true, "ok", 2.3, 10, 6727], ["B1", "libero_object", "libero_object_ext_dim1_change_object_ext_09_scene4_bbq_sauce", "Pick the bbq sauce and place it in the basket", true, true, "ok", 2.9, 10, 8855], ["B1", "libero_object", "libero_object_ext_dim1_change_object_ext_10_scene4_milk", "Pick the milk and place it in the basket", false, false, "context", 24.7, 10, 71218], ["B1", "libero_object", "libero_object_ext_dim1_change_object_ext_11_scene5_bbq_sauce", "Pick the bbq sauce and place it in the basket", false, false, "context", 24.0, 13, 69368], ["B1", "libero_object", "libero_object_ext_dim1_change_object_ext_12_scene5_orange_juice", "Pick the orange juice and place it in the basket", true, false, "ok", 6.5, 12, 19525], ["B1", "libero_object", "libero_object_ext_dim1_change_object_ext_13_scene6_ketchup", "Pick the ketchup and place it in the basket", false, false, "context", 23.1, 15, 68111], ["B1", "libero_object", "libero_object_ext_dim1_change_object_ext_14_scene6_tomato_sauce", "Pick the tomato sauce and place it in the basket", true, true, "ok", 2.2, 11, 6402], ["B1", "libero_object", "libero_object_ext_dim1_change_object_ext_15_scene7_butter", "Pick the butter and place it in the basket", false, false, "steps", 6.6, 26, 19212], ["B1", "libero_object", "libero_object_ext_dim1_change_object_ext_16_scene7_cream_cheese", "Pick the cream cheese and place it in the basket", true, true, "ok", 3.4, 9, 10510], ["B1", "libero_object", "libero_object_ext_dim1_change_object_ext_17_scene8_orange_juice", "Pick the orange juice and place it in the basket", true, true, "ok", 3.2, 10, 9789], ["B1", "libero_object", "libero_object_ext_dim1_change_object_ext_18_scene8_bbq_sauce", "Pick the bbq sauce and place it in the basket", false, false, "context", 21.7, 25, 61913], ["B1", "libero_object", "libero_object_ext_dim1_change_object_ext_19_scene8_ketchup", "Pick the ketchup and place it in the basket", true, false, "ok", 8.8, 12, 26717], ["B1", "libero_object", "libero_object_ext_dim1_change_object_ext_20_scene9_chocolate_pudding", "Pick the chocolate pudding and place it in the basket", true, false, "ok", 2.2, 9, 6748], ["B1", "libero_object", "libero_object_ext_dim1_change_object_ext_21_scene9_butter", "Pick the butter and place it in the basket", true, true, "ok", 7.1, 14, 21322], ["B1", "libero_object", "libero_object_ext_dim1_change_object_ext_22_scene9_salad_dressing", "Pick the salad dressing and place it in the basket", false, false, "context", 24.7, 12, 69974], ["B1", "libero_spatial", "libero_spatial_ext_dim1_change_bowl_ext_01_task0_bowl2", "pick up the black bowl on the right of the ramekin and place it on the plate", true, false, "ok", 3.4, 10, 10410], ["B1", "libero_spatial", "libero_spatial_ext_dim1_change_bowl_ext_02_task2_bowl2", "pick up the black bowl on the right of the plate and place it on the plate", true, false, "ok", 4.6, 11, 13878], ["B1", "libero_spatial", "libero_spatial_ext_dim1_change_bowl_ext_03_task3_bowl2", "pick up the black bowl on top of the wooden cabinet and place it on the plate", false, true, "context", 21.4, 28, 60049], ["B1", "libero_spatial", "libero_spatial_ext_dim1_change_bowl_ext_04_task4_bowl2", "pick up the black bowl on top of the wooden cabinet and place it on the plate", false, false, "context", 23.7, 12, 69960], ["B1", "libero_spatial", "libero_spatial_ext_dim1_change_bowl_ext_05_task8_bowl2", "pick up the black bowl next to the ramekin and place it on the plate", true, false, "ok", 4.6, 13, 13748], ["B1", "libero_spatial", "libero_spatial_ext_dim2_change_target_ext_01_task0_to_stove", "pick up the black bowl between the plate and the ramekin and place it on the stove", true, false, "ok", 3.0, 10, 9034], ["B1", "libero_spatial", "libero_spatial_ext_dim2_change_target_ext_02_task0_to_cabinet", "pick up the black bowl between the plate and the ramekin and place it on the cabinet", false, false, "steps", 16.8, 25, 48777], ["B1", "libero_spatial", "libero_spatial_ext_dim2_change_target_ext_03_task2_to_stove", "pick up the black bowl from the middle of the table and place it on the stove", true, false, "ok", 3.2, 9, 9759], ["B1", "libero_spatial", "libero_spatial_ext_dim2_change_target_ext_04_task2_to_ramekin", "pick up the black bowl from the middle of the table and place it on the ramekin", true, false, "ok", 2.4, 9, 7225], ["B1", "libero_spatial", "libero_spatial_ext_dim2_change_target_ext_05_task3_to_stove", "pick up the black bowl on the cookie box and place it on the stove", false, false, "context", 23.0, 19, 65636], ["B1", "libero_spatial", "libero_spatial_ext_dim2_change_target_ext_06_task3_to_cabinet", "pick up the black bowl on the cookie box and place it on the cabinet", true, false, "ok", 7.7, 14, 22917], ["B1", "libero_spatial", "libero_spatial_ext_dim2_change_target_ext_07_task7_to_cabinet", "pick up the black bowl on the stove and place it on the cabinet", true, true, "ok", 13.1, 15, 39014], ["B1", "libero_spatial", "libero_spatial_ext_dim2_change_target_ext_08_task7_to_ramekin", "pick up the black bowl on the stove and place it on the ramekin", true, false, "ok", 3.6, 12, 10790], ["B1", "libero_spatial", "libero_spatial_ext_dim2_change_target_ext_09_task8_to_stove", "pick up the black bowl next to the plate and place it on the stove", true, false, "ok", 10.9, 14, 32590], ["B1", "libero_spatial", "libero_spatial_ext_dim2_change_target_ext_10_task8_to_cabinet", "pick up the black bowl next to the plate and place it on the cabinet", false, false, "context", 22.3, 20, 65012], ["B1", "libero_spatial", "libero_spatial_ext_dim2_change_target_ext_11_task9_to_stove", "pick up the black bowl on the wooden cabinet and place it on the stove", false, false, "context", 24.0, 16, 67478], ["B1", "libero_spatial", "libero_spatial_ext_dim2_change_target_ext_12_task9_to_ramekin", "pick up the black bowl on the wooden cabinet and place it on the ramekin", false, false, "context", 24.3, 15, 68106], ["B1", "libero_spatial", "libero_spatial_ext_dim3_change_object_ext_01_ramekin_to_plate", "pick up the ramekin and place it on the plate", true, false, "ok", 9.6, 14, 29053], ["B1", "libero_spatial", "libero_spatial_ext_dim3_change_object_ext_02_ramekin_to_stove", "pick up the ramekin and place it on the stove", false, false, "context", 24.2, 10, 71210], ["B1", "libero_spatial", "libero_spatial_ext_dim3_change_object_ext_03_ramekin_to_cabinet", "pick up the ramekin and place it on the cabinet", false, false, "context", 24.8, 9, 71831], ["B1", "libero_spatial", "libero_spatial_ext_dim3_change_object_ext_04_ramekin_to_cookie_box", "pick up the ramekin and place it on the cookie box", false, false, "context", 24.5, 16, 67669], ["B1", "libero_spatial", "libero_spatial_ext_dim3_change_object_ext_05_cookie_box_to_plate", "pick up the cookie box and place it on the plate", false, false, "steps", 10.6, 30, 30873], ["B1", "libero_spatial", "libero_spatial_ext_dim3_change_object_ext_06_cookie_box_to_stove", "pick up the cookie box and place it on the stove", true, false, "ok", 3.8, 13, 11231], ["B1", "libero_spatial", "libero_spatial_ext_dim3_change_object_ext_07_cookie_box_to_cabinet", "pick up the cookie box and place it on the cabinet", true, false, "ok", 2.1, 12, 6015], ["B1", "libero_spatial", "libero_spatial_ext_dim3_change_object_ext_08_cookie_box_to_ramekin", "pick up the cookie box and place it on the ramekin", false, false, "context", 23.9, 14, 68732], ["B1", "libero_spatial", "libero_spatial_ext_dim5_drawer_action_ext_02_open_top", "open the top drawer of the cabinet", false, false, "context", 25.0, 10, 71213], ["B1", "libero_spatial", "libero_spatial_ext_dim5_drawer_action_ext_03_open_middle", "open the middle drawer of the cabinet", false, false, "context", 24.4, 12, 69969], ["B1", "libero_spatial", "libero_spatial_ext_dim5_drawer_action_ext_04_open_bottom", "open the bottom drawer of the cabinet", false, false, "context", 25.3, 4, 74931], ["C2", "libero_goal", "libero_goal_orig_open_the_top_drawer_and_put_the_bowl_inside", "open the top drawer and put the bowl inside", false, true, "context", 23.9, 12, 69976], ["C2", "libero_goal", "libero_goal_orig_push_the_plate_to_the_front_of_the_stove", "push the plate to the front of the stove", false, false, "context", 25.3, 7, 73078], ["C2", "libero_goal", "libero_goal_orig_put_the_bowl_on_the_plate", "put the bowl on the plate", true, true, "ok", 2.4, 10, 7189], ["C2", "libero_goal", "libero_goal_orig_put_the_bowl_on_the_stove", "put the bowl on the stove", true, true, "ok", 1.9, 9, 5568], ["C2", "libero_goal", "libero_goal_orig_put_the_bowl_on_top_of_the_cabinet", "put the bowl on top of the cabinet", true, true, "ok", 8.4, 18, 25229], ["C2", "libero_goal", "libero_goal_orig_put_the_cream_cheese_in_the_bowl", "put the cream cheese in the bowl", true, true, "ok", 2.2, 12, 6574], ["C2", "libero_goal", "libero_goal_orig_put_the_wine_bottle_on_the_rack", "put the wine bottle on the rack", false, false, "context", 24.4, 9, 71836], ["C2", "libero_goal", "libero_goal_orig_put_the_wine_bottle_on_top_of_the_cabinet", "put the wine bottle on top of the cabinet", true, true, "ok", 1.5, 8, 4409], ["C2", "libero_object", "libero_object_orig_pick_up_the_alphabet_soup_and_place_it_in_the_basket", "pick up the alphabet soup and place it in the basket", false, true, "context", 21.6, 24, 62519], ["C2", "libero_object", "libero_object_orig_pick_up_the_bbq_sauce_and_place_it_in_the_basket", "pick up the bbq sauce and place it in the basket", true, false, "ok", 20.6, 10, 60177], ["C2", "libero_object", "libero_object_orig_pick_up_the_butter_and_place_it_in_the_basket", "pick up the butter and place it in the basket", true, false, "ok", 7.2, 11, 21737], ["C2", "libero_object", "libero_object_orig_pick_up_the_chocolate_pudding_and_place_it_in_the_basket", "pick up the chocolate pudding and place it in the basket", true, false, "ok", 2.7, 9, 8110], ["C2", "libero_object", "libero_object_orig_pick_up_the_cream_cheese_and_place_it_in_the_basket", "pick up the cream cheese and place it in the basket", true, true, "ok", 1.8, 9, 5228], ["C2", "libero_object", "libero_object_orig_pick_up_the_ketchup_and_place_it_in_the_basket", "pick up the ketchup and place it in the basket", false, false, "context", 23.1, 15, 68116], ["C2", "libero_object", "libero_object_orig_pick_up_the_milk_and_place_it_in_the_basket", "pick up the milk and place it in the basket", false, false, "context", 23.6, 17, 66878], ["C2", "libero_object", "libero_object_orig_pick_up_the_orange_juice_and_place_it_in_the_basket", "pick up the orange juice and place it in the basket", false, false, "context", 24.5, 13, 69350], ["C2", "libero_object", "libero_object_orig_pick_up_the_salad_dressing_and_place_it_in_the_basket", "pick up the salad dressing and place it in the basket", true, true, "ok", 17.7, 15, 51266], ["C2", "libero_object", "libero_object_orig_pick_up_the_tomato_sauce_and_place_it_in_the_basket", "pick up the tomato sauce and place it in the basket", true, false, "ok", 3.6, 13, 10912], ["C1", "libero_object", "libero_object_orig_pick_up_the_alphabet_soup_and_place_it_in_the_basket", "pick up the alphabet soup and place it in the basket", true, true, "ok", 9.4, 17, 28116], ["C1", "libero_object", "libero_object_orig_pick_up_the_bbq_sauce_and_place_it_in_the_basket", "pick up the bbq sauce and place it in the basket", true, true, "ok", 11.3, 10, 34255], ["C1", "libero_object", "libero_object_orig_pick_up_the_butter_and_place_it_in_the_basket", "pick up the butter and place it in the basket", true, false, "ok", 5.1, 11, 15576], ["C1", "libero_object", "libero_object_orig_pick_up_the_chocolate_pudding_and_place_it_in_the_basket", "pick up the chocolate pudding and place it in the basket", true, true, "ok", 2.3, 8, 6942], ["C1", "libero_object", "libero_object_orig_pick_up_the_cream_cheese_and_place_it_in_the_basket", "pick up the cream cheese and place it in the basket", true, true, "ok", 3.9, 11, 11672], ["C1", "libero_object", "libero_object_orig_pick_up_the_ketchup_and_place_it_in_the_basket", "pick up the ketchup and place it in the basket", true, true, "ok", 6.6, 11, 19866], ["C1", "libero_object", "libero_object_orig_pick_up_the_milk_and_place_it_in_the_basket", "pick up the milk and place it in the basket", true, true, "ok", 5.1, 11, 15495], ["C1", "libero_object", "libero_object_orig_pick_up_the_orange_juice_and_place_it_in_the_basket", "pick up the orange juice and place it in the basket", false, true, "context", 22.6, 19, 65626], ["C1", "libero_object", "libero_object_orig_pick_up_the_salad_dressing_and_place_it_in_the_basket", "pick up the salad dressing and place it in the basket", true, true, "ok", 5.2, 13, 15761], ["C1", "libero_object", "libero_object_orig_pick_up_the_tomato_sauce_and_place_it_in_the_basket", "pick up the tomato sauce and place it in the basket", true, true, "ok", 2.2, 10, 6584], ["C1", "libero_spatial", "libero_spatial_orig_pick_up_the_black_bowl_between_the_plate_and_the_ramekin_and_place_it_on_the_plate", "pick up the black bowl between the plate and the ramekin and place it on the plate", true, true, "ok", 2.0, 9, 6066], ["C1", "libero_spatial", "libero_spatial_orig_pick_up_the_black_bowl_from_table_center_and_place_it_on_the_plate", "pick up the black bowl from table center and place it on the plate", true, true, "ok", 2.7, 10, 8128], ["C1", "libero_spatial", "libero_spatial_orig_pick_up_the_black_bowl_in_the_top_drawer_of_the_wooden_cabinet_and_place_it_on_the_plate", "pick up the black bowl in the top drawer of the wooden cabinet and place it on the plate", false, false, "context", 24.0, 13, 69347], ["C1", "libero_spatial", "libero_spatial_orig_pick_up_the_black_bowl_next_to_the_cookie_box_and_place_it_on_the_plate", "pick up the black bowl next to the cookie box and place it on the plate", true, true, "ok", 24.7, 20, 64737], ["C1", "libero_spatial", "libero_spatial_orig_pick_up_the_black_bowl_next_to_the_plate_and_place_it_on_the_plate", "pick up the black bowl next to the plate and place it on the plate", true, true, "ok", 9.6, 12, 28825], ["C1", "libero_spatial", "libero_spatial_orig_pick_up_the_black_bowl_next_to_the_ramekin_and_place_it_on_the_plate", "pick up the black bowl next to the ramekin and place it on the plate", true, false, "ok", 4.4, 11, 13503], ["C1", "libero_spatial", "libero_spatial_orig_pick_up_the_black_bowl_on_the_cookie_box_and_place_it_on_the_plate", "pick up the black bowl on the cookie box and place it on the plate", null, null, "skipped", 0, 0, 0], ["C1", "libero_spatial", "libero_spatial_orig_pick_up_the_black_bowl_on_the_ramekin_and_place_it_on_the_plate", "pick up the black bowl on the ramekin and place it on the plate", null, null, "skipped", 0, 0, 0], ["C1", "libero_spatial", "libero_spatial_orig_pick_up_the_black_bowl_on_the_stove_and_place_it_on_the_plate", "pick up the black bowl on the stove and place it on the plate", true, true, "ok", 19.8, 15, 58000], ["C1", "libero_spatial", "libero_spatial_orig_pick_up_the_black_bowl_on_the_wooden_cabinet_and_place_it_on_the_plate", "pick up the black bowl on the wooden cabinet and place it on the plate", true, true, "ok", 14.2, 19, 41199], ["D1", "libero_goal", "libero_goal_ext_dim1_change_object_ext_02_wine_bottle_to_stove", "put the wine bottle on the stove", false, true, "context", 23.9, 13, 69351], ["D1", "libero_goal", "libero_goal_ext_dim1_change_object_ext_03_cream_cheese_to_stove", "put the cream cheese on the stove", true, true, "ok", 2.0, 9, 6049], ["D1", "libero_goal", "libero_goal_ext_dim1_change_object_ext_05_cream_cheese_to_cabinet", "put the cream cheese on top of the cabinet", true, true, "ok", 8.0, 11, 24220], ["D1", "libero_goal", "libero_goal_ext_dim1_change_object_ext_06_wine_bottle_to_plate", "put the wine bottle on the plate", false, true, "context", 23.4, 14, 68741], ["D1", "libero_goal", "libero_goal_ext_dim1_change_object_ext_07_cream_cheese_to_plate", "put the cream cheese on the plate", true, true, "ok", 2.2, 10, 6611], ["D1", "libero_goal", "libero_goal_ext_dim1_change_object_ext_09_cream_cheese_to_top_drawer", "open the top drawer and put the cream cheese inside", false, true, "context", 24.5, 11, 70594], ["D1", "libero_goal", "libero_goal_ext_dim1_change_object_ext_12_bowl_to_stove_front", "put the bowl in front of the stove", false, false, "context", 24.6, 9, 71841], ["D1", "libero_goal", "libero_goal_ext_dim2_change_target_put_the_wine_bottle_in_front_of_the_stove", "put the wine bottle in front of the stove", false, false, "context", 23.8, 12, 69977], ["D1", "libero_goal", "libero_goal_orig_open_the_top_drawer_and_put_the_bowl_inside", "open the top drawer and put the bowl inside", false, true, "context", 24.3, 12, 69967], ["D1", "libero_goal", "libero_goal_orig_push_the_plate_to_the_front_of_the_stove", "push the plate to the front of the stove", false, true, "context", 25.4, 8, 72462], ["D1", "libero_goal", "libero_goal_orig_put_the_bowl_on_the_plate", "put the bowl on the plate", true, true, "ok", 2.0, 12, 5948], ["D1", "libero_goal", "libero_goal_orig_put_the_bowl_on_the_stove", "put the bowl on the stove", true, true, "ok", 2.1, 8, 6368], ["D1", "libero_goal", "libero_goal_orig_put_the_bowl_on_top_of_the_cabinet", "put the bowl on top of the cabinet", true, true, "ok", 2.8, 13, 8248], ["D1", "libero_goal", "libero_goal_orig_put_the_cream_cheese_in_the_bowl", "put the cream cheese in the bowl", true, true, "ok", 1.6, 9, 4710], ["D1", "libero_goal", "libero_goal_orig_put_the_wine_bottle_on_the_rack", "put the wine bottle on the rack", false, true, "context", 24.0, 14, 69007], ["D1", "libero_goal", "libero_goal_orig_put_the_wine_bottle_on_top_of_the_cabinet", "put the wine bottle on top of the cabinet", false, true, "context", 24.7, 10, 71216], ["D1", "libero_object", "libero_object_ext_dim1_change_object_ext_01_scene0_salad_dressing", "Pick the salad dressing and place it in the basket", true, true, "ok", 3.8, 11, 11540], ["D1", "libero_object", "libero_object_ext_dim1_change_object_ext_02_scene0_cream_cheese", "Pick the cream cheese and place it in the basket", true, true, "ok", 2.1, 9, 6305], ["D1", "libero_object", "libero_object_ext_dim1_change_object_ext_03_scene1_alphabet_soup", "Pick the alphabet soup and place it in the basket", true, true, "ok", 1.9, 10, 5544], ["D1", "libero_object", "libero_object_ext_dim1_change_object_ext_04_scene1_butter", "Pick the butter and place it in the basket", true, true, "ok", 16.2, 13, 48782], ["D1", "libero_object", "libero_object_ext_dim1_change_object_ext_05_scene2_milk", "Pick the milk and place it in the basket", true, false, "ok", 3.4, 12, 10137], ["D1", "libero_object", "libero_object_ext_dim1_change_object_ext_06_scene2_tomato_sauce", "Pick the tomato sauce and place it in the basket", true, true, "ok", 12.5, 15, 37264], ["D1", "libero_object", "libero_object_ext_dim1_change_object_ext_07_scene3_ketchup", "Pick the ketchup and place it in the basket", false, false, "context", 24.7, 8, 72459], ["D1", "libero_object", "libero_object_ext_dim1_change_object_ext_08_scene3_chocolate_pudding", "Pick the chocolate pudding and place it in the basket", true, true, "ok", 2.3, 9, 6756], ["D1", "libero_object", "libero_object_ext_dim1_change_object_ext_09_scene4_bbq_sauce", "Pick the bbq sauce and place it in the basket", true, true, "ok", 5.0, 10, 15047], ["D1", "libero_object", "libero_object_ext_dim1_change_object_ext_10_scene4_milk", "Pick the milk and place it in the basket", false, false, "context", 23.3, 14, 68732], ["D1", "libero_object", "libero_object_ext_dim1_change_object_ext_11_scene5_bbq_sauce", "Pick the bbq sauce and place it in the basket", true, true, "ok", 5.8, 19, 17258], ["D1", "libero_object", "libero_object_ext_dim1_change_object_ext_12_scene5_orange_juice", "Pick the orange juice and place it in the basket", true, false, "ok", 17.8, 28, 51260], ["D1", "libero_object", "libero_object_ext_dim1_change_object_ext_13_scene6_ketchup", "Pick the ketchup and place it in the basket", false, false, "context", 24.6, 8, 72449], ["D1", "libero_object", "libero_object_ext_dim1_change_object_ext_14_scene6_tomato_sauce", "Pick the tomato sauce and place it in the basket", true, true, "ok", 2.6, 11, 7929], ["D1", "libero_object", "libero_object_ext_dim1_change_object_ext_15_scene7_butter", "Pick the butter and place it in the basket", true, false, "ok", 1.4, 9, 4023], ["D1", "libero_object", "libero_object_ext_dim1_change_object_ext_16_scene7_cream_cheese", "Pick the cream cheese and place it in the basket", true, true, "ok", 2.0, 10, 6046], ["D1", "libero_object", "libero_object_ext_dim1_change_object_ext_17_scene8_orange_juice", "Pick the orange juice and place it in the basket", true, true, "ok", 3.5, 11, 10632], ["D1", "libero_object", "libero_object_ext_dim1_change_object_ext_18_scene8_bbq_sauce", "Pick the bbq sauce and place it in the basket", false, true, "context", 24.5, 8, 72456], ["D1", "libero_object", "libero_object_ext_dim1_change_object_ext_19_scene8_ketchup", "Pick the ketchup and place it in the basket", true, false, "ok", 3.1, 11, 9481], ["D1", "libero_object", "libero_object_ext_dim1_change_object_ext_20_scene9_chocolate_pudding", "Pick the chocolate pudding and place it in the basket", true, true, "ok", 1.5, 9, 4375], ["D1", "libero_object", "libero_object_ext_dim1_change_object_ext_21_scene9_butter", "Pick the butter and place it in the basket", true, true, "ok", 13.5, 9, 40325], ["D1", "libero_object", "libero_object_ext_dim1_change_object_ext_22_scene9_salad_dressing", "Pick the salad dressing and place it in the basket", false, true, "context", 23.6, 12, 69976], ["D1", "libero_object", "libero_object_orig_pick_up_the_alphabet_soup_and_place_it_in_the_basket", "pick up the alphabet soup and place it in the basket", true, true, "ok", 4.4, 13, 13002], ["D1", "libero_object", "libero_object_orig_pick_up_the_bbq_sauce_and_place_it_in_the_basket", "pick up the bbq sauce and place it in the basket", true, true, "ok", 1.9, 10, 5715], ["D1", "libero_object", "libero_object_orig_pick_up_the_butter_and_place_it_in_the_basket", "pick up the butter and place it in the basket", true, true, "ok", 1.6, 9, 4858], ["D1", "libero_object", "libero_object_orig_pick_up_the_chocolate_pudding_and_place_it_in_the_basket", "pick up the chocolate pudding and place it in the basket", true, true, "ok", 3.8, 10, 11624], ["D1", "libero_object", "libero_object_orig_pick_up_the_cream_cheese_and_place_it_in_the_basket", "pick up the cream cheese and place it in the basket", true, true, "ok", 3.5, 13, 10434], ["D1", "libero_object", "libero_object_orig_pick_up_the_ketchup_and_place_it_in_the_basket", "pick up the ketchup and place it in the basket", true, false, "ok", 4.0, 11, 12068], ["D1", "libero_object", "libero_object_orig_pick_up_the_milk_and_place_it_in_the_basket", "pick up the milk and place it in the basket", true, true, "ok", 1.8, 12, 5339], ["D1", "libero_object", "libero_object_orig_pick_up_the_orange_juice_and_place_it_in_the_basket", "pick up the orange juice and place it in the basket", true, true, "ok", 2.1, 14, 6141], ["D1", "libero_object", "libero_object_orig_pick_up_the_salad_dressing_and_place_it_in_the_basket", "pick up the salad dressing and place it in the basket", true, true, "ok", 7.2, 12, 21628], ["D1", "libero_object", "libero_object_orig_pick_up_the_tomato_sauce_and_place_it_in_the_basket", "pick up the tomato sauce and place it in the basket", false, true, "context", 24.6, 8, 72452], ["D1", "libero_spatial", "libero_spatial_ext_dim1_change_bowl_ext_01_task0_bowl2", "pick up the black bowl on the right of the ramekin and place it on the plate", true, true, "ok", 5.4, 13, 16264], ["D1", "libero_spatial", "libero_spatial_ext_dim1_change_bowl_ext_02_task2_bowl2", "pick up the black bowl on the right of the plate and place it on the plate", true, true, "ok", 2.4, 11, 7126], ["D1", "libero_spatial", "libero_spatial_ext_dim1_change_bowl_ext_03_task3_bowl2", "pick up the black bowl on top of the wooden cabinet and place it on the plate", false, true, "context", 23.2, 21, 64385], ["D1", "libero_spatial", "libero_spatial_ext_dim1_change_bowl_ext_04_task4_bowl2", "pick up the black bowl on top of the wooden cabinet and place it on the plate", false, true, "context", 24.4, 13, 69336], ["D1", "libero_spatial", "libero_spatial_ext_dim1_change_bowl_ext_05_task8_bowl2", "pick up the black bowl next to the ramekin and place it on the plate", true, true, "ok", 2.6, 13, 7809], ["D1", "libero_spatial", "libero_spatial_ext_dim2_change_target_ext_01_task0_to_stove", "pick up the black bowl between the plate and the ramekin and place it on the stove", true, false, "ok", 3.0, 10, 8905], ["D1", "libero_spatial", "libero_spatial_ext_dim2_change_target_ext_02_task0_to_cabinet", "pick up the black bowl between the plate and the ramekin and place it on the cabinet", true, false, "ok", 10.0, 12, 30293], ["D1", "libero_spatial", "libero_spatial_ext_dim2_change_target_ext_03_task2_to_stove", "pick up the black bowl from the middle of the table and place it on the stove", true, false, "ok", 2.6, 9, 7914], ["D1", "libero_spatial", "libero_spatial_ext_dim2_change_target_ext_04_task2_to_ramekin", "pick up the black bowl from the middle of the table and place it on the ramekin", true, false, "ok", 17.0, 13, 50973], ["D1", "libero_spatial", "libero_spatial_ext_dim2_change_target_ext_05_task3_to_stove", "pick up the black bowl on the cookie box and place it on the stove", false, false, "context", 23.9, 16, 67672], ["D1", "libero_spatial", "libero_spatial_ext_dim2_change_target_ext_06_task3_to_cabinet", "pick up the black bowl on the cookie box and place it on the cabinet", false, false, "context", 24.6, 12, 69966], ["D1", "libero_spatial", "libero_spatial_ext_dim2_change_target_ext_07_task7_to_cabinet", "pick up the black bowl on the stove and place it on the cabinet", false, false, "context", 23.8, 13, 69344], ["D1", "libero_spatial", "libero_spatial_ext_dim2_change_target_ext_08_task7_to_ramekin", "pick up the black bowl on the stove and place it on the ramekin", true, true, "ok", 1.5, 10, 4407], ["D1", "libero_spatial", "libero_spatial_ext_dim2_change_target_ext_09_task8_to_stove", "pick up the black bowl next to the plate and place it on the stove", false, false, "context", 24.9, 8, 72443], ["D1", "libero_spatial", "libero_spatial_ext_dim2_change_target_ext_10_task8_to_cabinet", "pick up the black bowl next to the plate and place it on the cabinet", true, false, "ok", 3.4, 13, 9997], ["D1", "libero_spatial", "libero_spatial_ext_dim2_change_target_ext_11_task9_to_stove", "pick up the black bowl on the wooden cabinet and place it on the stove", true, true, "ok", 5.8, 12, 17549], ["D1", "libero_spatial", "libero_spatial_ext_dim2_change_target_ext_12_task9_to_ramekin", "pick up the black bowl on the wooden cabinet and place it on the ramekin", false, false, "context", 23.0, 18, 66246], ["D1", "libero_spatial", "libero_spatial_ext_dim3_change_object_ext_01_ramekin_to_plate", "pick up the ramekin and place it on the plate", true, true, "ok", 1.8, 12, 5431], ["D1", "libero_spatial", "libero_spatial_ext_dim3_change_object_ext_02_ramekin_to_stove", "pick up the ramekin and place it on the stove", true, false, "ok", 2.1, 14, 6103], ["D1", "libero_spatial", "libero_spatial_ext_dim3_change_object_ext_03_ramekin_to_cabinet", "pick up the ramekin and place it on the cabinet", true, false, "ok", 10.8, 19, 31976], ["D1", "libero_spatial", "libero_spatial_ext_dim3_change_object_ext_04_ramekin_to_cookie_box", "pick up the ramekin and place it on the cookie box", true, false, "ok", 2.2, 9, 6562], ["D1", "libero_spatial", "libero_spatial_ext_dim3_change_object_ext_05_cookie_box_to_plate", "pick up the cookie box and place it on the plate", true, true, "ok", 2.3, 11, 6806], ["D1", "libero_spatial", "libero_spatial_ext_dim3_change_object_ext_06_cookie_box_to_stove", "pick up the cookie box and place it on the stove", true, false, "ok", 22.8, 15, 65089], ["D1", "libero_spatial", "libero_spatial_ext_dim3_change_object_ext_07_cookie_box_to_cabinet", "pick up the cookie box and place it on the cabinet", false, true, "context", 24.1, 10, 71217], ["D1", "libero_spatial", "libero_spatial_ext_dim3_change_object_ext_08_cookie_box_to_ramekin", "pick up the cookie box and place it on the ramekin", false, false, "context", 21.3, 26, 61289], ["D1", "libero_spatial", "libero_spatial_orig_pick_up_the_black_bowl_between_the_plate_and_the_ramekin_and_place_it_on_the_plate", "pick up the black bowl between the plate and the ramekin and place it on the plate", true, true, "ok", 3.4, 10, 10464], ["D1", "libero_spatial", "libero_spatial_orig_pick_up_the_black_bowl_from_table_center_and_place_it_on_the_plate", "pick up the black bowl from table center and place it on the plate", true, true, "ok", 1.6, 12, 4464], ["D1", "libero_spatial", "libero_spatial_orig_pick_up_the_black_bowl_in_the_top_drawer_of_the_wooden_cabinet_and_place_it_on_the_plate", "pick up the black bowl in the top drawer of the wooden cabinet and place it on the plate", false, true, "context", 23.7, 12, 69962], ["D1", "libero_spatial", "libero_spatial_orig_pick_up_the_black_bowl_next_to_the_cookie_box_and_place_it_on_the_plate", "pick up the black bowl next to the cookie box and place it on the plate", true, true, "ok", 7.7, 13, 23271], ["D1", "libero_spatial", "libero_spatial_orig_pick_up_the_black_bowl_next_to_the_plate_and_place_it_on_the_plate", "pick up the black bowl next to the plate and place it on the plate", true, true, "ok", 13.7, 14, 40730], ["D1", "libero_spatial", "libero_spatial_orig_pick_up_the_black_bowl_next_to_the_ramekin_and_place_it_on_the_plate", "pick up the black bowl next to the ramekin and place it on the plate", false, true, "context", 23.5, 21, 65001], ["D1", "libero_spatial", "libero_spatial_orig_pick_up_the_black_bowl_on_the_cookie_box_and_place_it_on_the_plate", "pick up the black bowl on the cookie box and place it on the plate", false, true, "context", 24.5, 7, 73064], ["D1", "libero_spatial", "libero_spatial_orig_pick_up_the_black_bowl_on_the_ramekin_and_place_it_on_the_plate", "pick up the black bowl on the ramekin and place it on the plate", true, true, "ok", 4.4, 10, 13234], ["D1", "libero_spatial", "libero_spatial_orig_pick_up_the_black_bowl_on_the_stove_and_place_it_on_the_plate", "pick up the black bowl on the stove and place it on the plate", true, true, "ok", 1.4, 9, 3975], ["D1", "libero_spatial", "libero_spatial_orig_pick_up_the_black_bowl_on_the_wooden_cabinet_and_place_it_on_the_plate", "pick up the black bowl on the wooden cabinet and place it on the plate", false, true, "context", 24.0, 10, 71204], ["A1e", "libero_10", "libero_10_orig_KITCHEN_SCENE3_turn_on_the_stove_and_put_the_moka_pot_on_it", "", false, true, "context", 23.8, 14, 68745], ["A1e", "libero_10", "libero_10_orig_KITCHEN_SCENE4_put_the_black_bowl_in_the_bottom_drawer_of_the_cabinet_and_close_it", "", false, true, "context", 23.1, 17, 66894], ["A1e", "libero_10", "libero_10_orig_KITCHEN_SCENE6_put_the_yellow_and_white_mug_in_the_microwave_and_close_it", "", false, false, "context", 24.2, 12, 69989], ["A1e", "libero_10", "libero_10_orig_KITCHEN_SCENE8_put_both_moka_pots_on_the_stove", "", false, true, "context", 22.6, 24, 62547], ["A1e", "libero_10", "libero_10_orig_LIVING_ROOM_SCENE1_put_both_the_alphabet_soup_and_the_cream_cheese_box_in_the_basket", "", true, true, "ok", 4.2, 22, 12368], ["A1e", "libero_10", "libero_10_orig_LIVING_ROOM_SCENE2_put_both_the_alphabet_soup_and_the_tomato_sauce_in_the_basket", "", false, false, "context", 20.6, 32, 57575], ["A1e", "libero_10", "libero_10_orig_LIVING_ROOM_SCENE2_put_both_the_cream_cheese_box_and_the_butter_in_the_basket", "", false, false, "context", 22.8, 28, 60503], ["A1e", "libero_10", "libero_10_orig_LIVING_ROOM_SCENE5_put_the_white_mug_on_the_left_plate_and_put_the_yellow_and_white_mug_on_the_right_plate", "", false, true, "context", 24.3, 12, 69976], ["A1e", "libero_10", "libero_10_orig_LIVING_ROOM_SCENE6_put_the_white_mug_on_the_plate_and_put_the_chocolate_pudding_to_the_right_of_the_plate", "", false, false, "context", 22.7, 19, 65655], ["A1e", "libero_10", "libero_10_orig_STUDY_SCENE1_pick_up_the_book_and_place_it_in_the_back_compartment_of_the_caddy", "", false, true, "context", 23.7, 15, 68137], ["A1e", "libero_goal", "libero_goal_orig_open_the_middle_drawer_of_the_cabinet", "", false, false, "context", 24.4, 9, 71847], ["A1e", "libero_goal", "libero_goal_orig_open_the_top_drawer_and_put_the_bowl_inside", "", false, false, "context", 23.3, 20, 65322], ["A1e", "libero_goal", "libero_goal_orig_push_the_plate_to_the_front_of_the_stove", "", false, false, "context", 23.1, 16, 67514], ["A1e", "libero_goal", "libero_goal_orig_put_the_bowl_on_the_plate", "", false, true, "context", 20.7, 30, 58852], ["A1e", "libero_goal", "libero_goal_orig_put_the_bowl_on_the_stove", "", false, false, "context", 23.7, 14, 68752], ["A1e", "libero_goal", "libero_goal_orig_put_the_bowl_on_top_of_the_cabinet", "", false, false, "context", 20.9, 27, 60710], ["A1e", "libero_goal", "libero_goal_orig_put_the_cream_cheese_in_the_bowl", "", false, false, "context", 25.5, 7, 73085], ["A1e", "libero_goal", "libero_goal_orig_put_the_wine_bottle_on_the_rack", "", false, false, "context", 24.1, 10, 71230], ["A1e", "libero_goal", "libero_goal_orig_put_the_wine_bottle_on_top_of_the_cabinet", "", false, false, "context", 22.6, 18, 66278], ["A1e", "libero_goal", "libero_goal_orig_turn_on_the_stove", "", false, false, "context", 24.1, 14, 68755], ["A1e", "libero_object", "libero_object_orig_pick_up_the_alphabet_soup_and_place_it_in_the_basket", "", false, false, "steps", 7.9, 23, 23272], ["A1e", "libero_object", "libero_object_orig_pick_up_the_bbq_sauce_and_place_it_in_the_basket", "", false, true, "context", 23.8, 16, 67499], ["A1e", "libero_object", "libero_object_orig_pick_up_the_butter_and_place_it_in_the_basket", "", false, false, "context", 24.9, 9, 71846], ["A1e", "libero_object", "libero_object_orig_pick_up_the_chocolate_pudding_and_place_it_in_the_basket", "", false, true, "context", 24.6, 17, 66901], ["A1e", "libero_object", "libero_object_orig_pick_up_the_cream_cheese_and_place_it_in_the_basket", "", true, true, "ok", 12.5, 18, 37026], ["A1e", "libero_object", "libero_object_orig_pick_up_the_ketchup_and_place_it_in_the_basket", "", false, true, "context", 23.3, 20, 65021], ["A1e", "libero_object", "libero_object_orig_pick_up_the_milk_and_place_it_in_the_basket", "", false, true, "steps", 9.1, 29, 26443], ["A1e", "libero_object", "libero_object_orig_pick_up_the_orange_juice_and_place_it_in_the_basket", "", false, false, "steps", 7.8, 21, 23099], ["A1e", "libero_object", "libero_object_orig_pick_up_the_salad_dressing_and_place_it_in_the_basket", "", false, true, "steps", 4.0, 22, 11529], ["A1e", "libero_object", "libero_object_orig_pick_up_the_tomato_sauce_and_place_it_in_the_basket", "", true, true, "ok", 12.2, 17, 36106], ["A1e", "libero_spatial", "libero_spatial_orig_pick_up_the_black_bowl_between_the_plate_and_the_ramekin_and_place_it_on_the_plate", "", false, true, "steps", 9.5, 20, 27885], ["A1e", "libero_spatial", "libero_spatial_orig_pick_up_the_black_bowl_from_table_center_and_place_it_on_the_plate", "", true, true, "ok", 7.4, 11, 22524], ["A1e", "libero_spatial", "libero_spatial_orig_pick_up_the_black_bowl_in_the_top_drawer_of_the_wooden_cabinet_and_place_it_on_the_plate", "", false, true, "context", 24.8, 9, 71846], ["A1e", "libero_spatial", "libero_spatial_orig_pick_up_the_black_bowl_next_to_the_cookie_box_and_place_it_on_the_plate", "", false, true, "context", 23.4, 16, 67524], ["A1e", "libero_spatial", "libero_spatial_orig_pick_up_the_black_bowl_next_to_the_plate_and_place_it_on_the_plate", "", false, true, "context", 20.7, 32, 57603], ["A1e", "libero_spatial", "libero_spatial_orig_pick_up_the_black_bowl_next_to_the_ramekin_and_place_it_on_the_plate", "", false, false, "context", 25.0, 12, 70001], ["A1e", "libero_spatial", "libero_spatial_orig_pick_up_the_black_bowl_on_the_cookie_box_and_place_it_on_the_plate", "", true, true, "ok", 3.4, 14, 10101], ["A1e", "libero_spatial", "libero_spatial_orig_pick_up_the_black_bowl_on_the_ramekin_and_place_it_on_the_plate", "", false, true, "steps", 19.9, 23, 57564], ["A1e", "libero_spatial", "libero_spatial_orig_pick_up_the_black_bowl_on_the_stove_and_place_it_on_the_plate", "", false, false, "context", 21.9, 25, 61944], ["A1e", "libero_spatial", "libero_spatial_orig_pick_up_the_black_bowl_on_the_wooden_cabinet_and_place_it_on_the_plate", "", false, false, "steps", 16.6, 22, 48985]], "b2": [["libero_10", 0, "put both the alphabet soup and the tomato sauce in the basket", true, "ok", 6.3, 20], ["libero_10", 1, "put both the cream cheese box and the butter in the basket", false, "context", 25.6, 24], ["libero_10", 2, "turn on the stove and put the moka pot on it", true, "ok", 13.7, 18], ["libero_10", 3, "put the black bowl in the bottom drawer of the cabinet and close it", false, "context", 26.8, 18], ["libero_10", 4, "put the white mug on the right plate and put the yellow and white mug on the left plate", true, "ok", 7.0, 24], ["libero_10", 5, "pick up the book and place it in the back compartment of the caddy", false, "context", 27.5, 15], ["libero_10", 6, "put the white mug on the plate and put the chocolate pudding to the left of the plate", true, "ok", 4.8, 19], ["libero_10", 7, "put both the alphabet soup and the cream cheese box in the basket", true, "ok", 9.1, 21], ["libero_10", 8, "put both moka pots on the stove", false, "context", 25.5, 23], ["libero_10", 9, "put the yellow and white mug in the microwave and close it", false, "context", 28.9, 11], ["libero_goal", 0, "open the middle drawer of the cabinet", false, "context", 28.0, 13], ["libero_goal", 1, "put the bowl on the stove", true, "ok", 3.8, 11], ["libero_goal", 2, "put the wine bottle on top of the cabinet", true, "ok", 13.2, 14], ["libero_goal", 3, "open the top drawer and put the bowl inside", false, "context", 27.3, 13], ["libero_goal", 4, "put the bowl on top of the cabinet", true, "ok", 5.1, 15], ["libero_goal", 5, "push the plate to the front of the stove", false, "context", 28.1, 9], ["libero_goal", 6, "put the cream cheese in the bowl", false, "context", 25.8, 25], ["libero_goal", 7, "turn on the stove", true, "ok", 5.1, 7], ["libero_goal", 8, "put the bowl on the plate", false, "context", 27.2, 14], ["libero_goal", 9, "put the wine bottle on the rack", false, "context", 28.7, 7], ["libero_object", 0, "pick up the alphabet soup and place it in the basket", false, "context", 28.2, 10], ["libero_object", 1, "pick up the cream cheese and place it in the basket", true, "ok", 2.2, 9], ["libero_object", 2, "pick up the salad dressing and place it in the basket", true, "ok", 3.5, 10], ["libero_object", 3, "pick up the bbq sauce and place it in the basket", false, "context", 25.6, 23], ["libero_object", 4, "pick up the ketchup and place it in the basket", true, "ok", 7.5, 12], ["libero_object", 5, "pick up the tomato sauce and place it in the basket", true, "ok", 1.9, 10], ["libero_object", 6, "pick up the butter and place it in the basket", true, "ok", 5.6, 12], ["libero_object", 7, "pick up the milk and place it in the basket", false, "context", 27.9, 11], ["libero_object", 8, "pick up the chocolate pudding and place it in the basket", true, "ok", 2.3, 12], ["libero_object", 9, "pick up the orange juice and place it in the basket", true, "ok", 4.5, 14], ["libero_spatial", 0, "pick up the black bowl between the plate and the ramekin and place it on the plate", true, "ok", 1.7, 10], ["libero_spatial", 1, "pick up the black bowl next to the ramekin and place it on the plate", true, "ok", 8.5, 11], ["libero_spatial", 2, "pick up the black bowl from table center and place it on the plate", true, "ok", 2.6, 8], ["libero_spatial", 3, "pick up the black bowl on the cookie box and place it on the plate", true, "ok", 8.7, 12], ["libero_spatial", 4, "pick up the black bowl in the top drawer of the wooden cabinet and place it on the plate", false, "context", 27.4, 14], ["libero_spatial", 5, "pick up the black bowl on the ramekin and place it on the plate", true, "ok", 1.6, 9], ["libero_spatial", 6, "pick up the black bowl next to the cookie box and place it on the plate", true, "ok", 17.8, 16], ["libero_spatial", 7, "pick up the black bowl on the stove and place it on the plate", true, "ok", 2.2, 11], ["libero_spatial", 8, "pick up the black bowl next to the plate and place it on the plate", true, "ok", 15.0, 15], ["libero_spatial", 9, "pick up the black bowl on the wooden cabinet and place it on the plate", false, "steps", 4.5, 10]], "clips": {"A1": [{"name": "pear_a1_1", "key": "libero_10_orig_KITCHEN_SCENE3_turn_on_the_stove_and_put_the_moka_pot_on_it", "suite": "libero_10", "prompt": "turn on the stove and put the moka pot on it", "pear": false, "pi": true, "end": "context"}, {"name": "pear_a1_2", "key": "libero_goal_orig_put_the_bowl_on_the_plate", "suite": "libero_goal", "prompt": "put the bowl on the plate", "pear": true, "pi": true, "end": "ok"}], "B1": [{"name": "pear_b1_1", "key": "libero_goal_ext_dim1_change_object_ext_02_wine_bottle_to_stove", "suite": "libero_goal", "prompt": "put the wine bottle on the stove", "pear": true, "pi": false, "end": "ok"}, {"name": "pear_b1_2", "key": "libero_spatial_ext_dim1_change_bowl_ext_03_task3_bowl2", "suite": "libero_spatial", "prompt": "pick up the black bowl on top of the wooden cabinet and place it on the plate", "pear": false, "pi": true, "end": "context"}], "C2": [{"name": "pear_c2_1", "key": "libero_object_orig_pick_up_the_bbq_sauce_and_place_it_in_the_basket", "suite": "libero_object", "prompt": "pick up the bbq sauce and place it in the basket", "pear": true, "pi": false, "end": "ok"}, {"name": "pear_c2_2", "key": "libero_goal_orig_open_the_top_drawer_and_put_the_bowl_inside", "suite": "libero_goal", "prompt": "open the top drawer and put the bowl inside", "pear": false, "pi": true, "end": "context"}], "C1": [{"name": "pear_c1_1", "key": "libero_object_orig_pick_up_the_butter_and_place_it_in_the_basket", "suite": "libero_object", "prompt": "pick up the butter and place it in the basket", "pear": true, "pi": false, "end": "ok"}, {"name": "pear_c1_2", "key": "libero_object_orig_pick_up_the_orange_juice_and_place_it_in_the_basket", "suite": "libero_object", "prompt": "pick up the orange juice and place it in the basket", "pear": false, "pi": true, "end": "context"}], "D1": [{"name": "pear_d1_1", "key": "libero_goal_ext_dim1_change_object_ext_02_wine_bottle_to_stove", "suite": "libero_goal", "prompt": "put the wine bottle on the stove", "pear": false, "pi": true, "end": "context"}, {"name": "pear_d1_2", "key": "libero_object_ext_dim1_change_object_ext_05_scene2_milk", "suite": "libero_object", "prompt": "Pick the milk and place it in the basket", "pear": true, "pi": false, "end": "ok"}], "A1e": [{"name": "pear_a1e_1", "key": "libero_goal_orig_put_the_bowl_on_the_plate", "suite": "libero_goal", "prompt": "", "pear": false, "pi": true, "end": "context"}, {"name": "pear_a1e_2", "key": "libero_object_orig_pick_up_the_cream_cheese_and_place_it_in_the_basket", "suite": "libero_object", "prompt": "", "pear": true, "pi": true, "end": "ok"}], "BL": [{"name": "pear_bl_1", "key": "libero_10_0_0", "suite": "libero_10", "prompt": "put both the alphabet soup and the tomato sauce in the basket", "pear": true, "end": "ok"}, {"name": "pear_bl_2", "key": "libero_object_0_0", "suite": "libero_object", "prompt": "pick up the alphabet soup and place it in the basket", "pear": false, "end": "context"}]}};
+// PEAR vs π0.5: inserted into pear.html by make_pear_page.py, after `const PEAR = {units, b2, clips}`.
+// Every number below is computed from PEAR.units (one row per battery start: PEAR's and π0.5's episode 0 on the
+// same seeded scene) and PEAR.b2 (PEAR's own evaluation, trial 0 of each task). Typed by hand: setup constants only,
+// and PEAR's reported success from its blog.
+const SUITE_FAM = { libero_goal: "kitchen", libero_spatial: "spatial", libero_object: "grocery", libero_10: "long" };
+const FAM_WORD = { kitchen: "kitchen", spatial: "spatial scenes", grocery: "grocery scenes", long: "LIBERO-10" };
+const U = PEAR.units.map(([id, suite, key, prompt, pear, pi, end, min, rounds, tok]) =>
+  ({ id, suite, fam: SUITE_FAM[suite], key, prompt, pear, pi, end, min, rounds, tok }));
+const B2 = PEAR.b2.map(([suite, task, prompt, ok, end, min, rounds]) => ({ suite, fam: SUITE_FAM[suite], task, prompt, ok, end, min, rounds }));
+const REPORTED = { libero_goal: 61.4, libero_spatial: 85.8, libero_object: 97.0, libero_10: 53.2 };  // PEAR's blog: bf16, 256k tokens, 50 trials per task
+const REPORTED_MEAN = 74.4;
+const SUITE_ORDER = ["libero_goal", "libero_spatial", "libero_object", "libero_10"];
+const pc = (k, n) => n ? Math.round(100 * k / n) : 0;
+const kn = (k, n) => `${k}/${n}`;
+const both = (k, n) => kn(k, n);  // the bar shows the share; the label gives the counts
+const known = v => v !== null && v !== undefined;
+const paired = id => U.filter(u => (!id || u.id === id) && known(u.pear) && known(u.pi));
+
+function stats(id) {
+  const s = paired(id), c = f => s.filter(f).length, fails = s.filter(u => !u.pear);
+  return { n: s.length, pear: c(u => u.pear), pi: c(u => u.pi), both: c(u => u.pear && u.pi), po: c(u => u.pear && !u.pi),
+    pio: c(u => !u.pear && u.pi), none: c(u => !u.pear && !u.pi), fails: fails.length,
+    ctx: fails.filter(u => u.end === "context").length, steps: fails.filter(u => u.end === "steps").length,
+    parse: fails.filter(u => u.end === "parse" || u.end === "other").length,
+    skipped: U.filter(u => (!id || u.id === id)).length - s.length, fams: FAM_ORDER.filter(f => s.some(u => u.fam === f)) };
+}
+
+function endRows(st) {
+  return { t: `How PEAR's ${st.fails} failures ended`, rows: [
+    ["its conversation reached the token limit", pc(st.ctx, st.fails), null, kn(st.ctx, st.fails)],
+    ["ran out of simulator steps", pc(st.steps, st.fails), null, kn(st.steps, st.fails)],
+    ["no valid answer", pc(st.parse, st.fails), null, kn(st.parse, st.fails)]] };
+}
+
+function resultOf(id) {
+  const st = stats(id), s = paired(id);
+  const g1 = { t: "Success on the same starts (episode 0 of each)", rows: [["π0.5", pc(st.pi, st.n), "ref", both(st.pi, st.n)],
+    ["PEAR (4-bit)", pc(st.pear, st.n), null, both(st.pear, st.n)]] };
+  const g2 = { t: "By scene family", rows: [] };
+  st.fams.forEach(f => {
+    const q = s.filter(u => u.fam === f), n = q.length, a = q.filter(u => u.pi).length, b = q.filter(u => u.pear).length;
+    g2.rows.push([`${FAM_WORD[f]} · π0.5`, pc(a, n), "ref", both(a, n)], [`${FAM_WORD[f]} · PEAR`, pc(b, n), null, both(b, n)]);
+  });
+  return st.fails ? [g1, g2, endRows(st)] : [g1, g2];
+}
+
+function meaningOf(id) {
+  const st = stats(id);
+  const skip = st.skipped ? ` ${st.skipped} start${st.skipped > 1 ? "s were" : " was"} skipped by the battery (no free spot for the edit).` : "";
+  return `Start by start: both succeeded ${st.both}, only PEAR ${st.po}, only π0.5 ${st.pio}, neither ${st.none}.${skip}` +
+    (st.fails ? ` ${st.ctx} of PEAR's ${st.fails} failures ended when its conversation reached the token limit (about 78k tokens here; PEAR's own runs allow 256k).` : "");
+}
+
+function clipCap(c) {
+  const p = c.prompt ? `“${c.prompt}”.` : "No words.";
+  const out = !c.pear && c.end === "context" ? " PEAR's conversation reached the token limit; the arm then stays still." : "";
+  if (!known(c.pi)) return `${p} ${c.pear ? "Success." : "Failed."}${out} Replayed from the recorded moves, 2× speed; PEAR's thinking time is not shown.`;
+  const who = c.pear && c.pi ? "both succeed" : c.pear ? "PEAR succeeds, π0.5 fails" : c.pi ? "π0.5 succeeds, PEAR fails" : "both fail";
+  return `${p} Same start: ${who}.${out} Simulation steps at 2× speed; PEAR's thinking time is not shown.`;
+}
+const clipVids = id => (PEAR.clips[id] || []).map(c => vid(c.name, clipCap(c), SUITE_FAM[c.suite]));
+const clipPrompts = id => (PEAR.clips[id] || []).map(c => [`${FAMS[SUITE_FAM[c.suite]].one} (clip)`, c.prompt]);
+
+function battery(id, name, did, why) {
+  const st = stats(id);
+  return { id, name, n: `${st.n} starts × 2 models`, sum: `PEAR ${kn(st.pear, st.n)} · π0.5 ${kn(st.pi, st.n)}`, did, why,
+    prompts: clipPrompts(id), videos: clipVids(id), result: resultOf(id), meaning: meaningOf(id) };
+}
+
+const BL = (() => {
+  const n = B2.length, ok = B2.filter(b => b.ok).length, fails = B2.filter(b => !b.ok);
+  const ctx = fails.filter(b => b.end === "context").length;
+  const rows = [];
+  SUITE_ORDER.forEach(su => {
+    const q = B2.filter(b => b.suite === su), k = q.filter(b => b.ok).length, f = FAM_WORD[SUITE_FAM[su]];
+    if (q.length) rows.push([`${f} · PEAR's report`, REPORTED[su], "ref", `${REPORTED[su]}%`], [`${f} · ours`, pc(k, q.length), null, both(k, q.length)]);
+  });
+  return { n, ok, ctx, fails: fails.length, rows };
+})();
+
+const ALL = stats();
+const TESTS = [["A1", "trained tasks"], ["B1", "new instructions"], ["C2", "swapped objects"], ["C1", "moved objects"],
+  ["D1", "other objects hidden"], ["A1e", "no words"]];
+const ahead = (who) => TESTS.filter(([id]) => { const s = stats(id); return who === "pear" ? s.pear > s.pi : s.pi > s.pear; })
+  .map(([id, w]) => { const s = stats(id); return `${w} (${id}: ${kn(s.pear, s.n)} vs ${kn(s.pi, s.n)})`; });
+
+const QUESTIONS = [
+{ id: "q1", c: "--c0", num: "Part 1", short: "Baseline",
+  q: "Does our 4-bit PEAR reach PEAR's own LIBERO numbers?", verdict: pc(BL.ok, BL.n) < REPORTED_MEAN ? ["part", "Lower"] : ["good", "Close"],
+  answer: `${BL.ok} of ${BL.n} episodes (${pc(BL.ok, BL.n)}%) with PEAR's own evaluation code; PEAR reports ${REPORTED_MEAN}% on average. ${BL.ctx} of the ${BL.fails} failures ended at our token limit.`,
+  findings: [`<b>${kn(BL.ok, BL.n)} succeeded</b> in PEAR's own protocol, one episode per task (PEAR reports ${REPORTED_MEAN}% over 50 per task).`,
+             `<b>${BL.ctx} of the ${BL.fails} failures</b> ended because the conversation reached our token limit.`,
+             `The setup differs from PEAR's in 4 ways, all for our 24 GB GPUs (next slides).`],
+  exps: [
+  { id: "BL", name: "PEAR's own evaluation, 4-bit", n: `${BL.n} episodes`, sum: `${kn(BL.ok, BL.n)} · PEAR reports ${REPORTED_MEAN}%`,
+    did: "PEAR's own LIBERO evaluation code: its starts, step limits and prompts. One episode (trial 0) of each of the 40 trained tasks. The videos are replays of the recorded moves (every replay matches its record).",
+    why: "Before comparing with π0.5, check that our smaller copy of PEAR still behaves like PEAR.",
+    prompts: clipPrompts("BL"), videos: clipVids("BL"),
+    result: [{ t: "Success per family: ours (1 episode per task) vs PEAR's report (50 per task)", rows: BL.rows },
+             endRows({ fails: BL.fails, ctx: BL.ctx, steps: B2.filter(b => !b.ok && b.end === "steps").length, parse: B2.filter(b => !b.ok && (b.end === "parse" || b.end === "other")).length })],
+    meaning: `${pc(BL.ok, BL.n)}% here vs ${REPORTED_MEAN}% reported. ${BL.ctx} of ${BL.fails} failures ran out of conversation (88,064 tokens in this run; PEAR's own runs allow 256k). One episode per task: a single task can swing a family by 10 points.` },
+  { id: "SET", name: "How PEAR was run", n: `${ALL.n + ALL.skipped} battery starts + ${BL.n} baseline episodes`, sum: "4 changes from PEAR's setup, all for memory",
+    did: "Changed from PEAR's own runs: weights in 4 bits (PEAR: bf16); the model's memory of past tokens (KV cache) in FP8 (PEAR: bf16); a conversation limit of 77,824 tokens in the battery and 88,064 in the baseline (PEAR: 256k); one episode per task (PEAR: 50). No small draft model (it only adds speed).",
+    why: "The 27-billion-parameter model does not fit a 24 GB GPU otherwise. Everything else each round is PEAR's own: the arm's state, the scene and wrist images (512 px), long step-by-step reasoning, then one json move that PEAR's motion controller carries out. The battery tests use π0.5's starts, step limits and scene changes, so both models meet the same scenes.",
+    prompts: [["each round, after the arm's state", "The current camera frames follow. End your response with one json block containing the next action."]],
+    offline: "This slide describes the setup. One episode is one conversation: PEAR thinks for seconds to minutes before every move.",
+    result: [{ t: `How all ${ALL.n} paired battery episodes of PEAR ended`, rows: [["success", pc(ALL.pear, ALL.n), null, kn(ALL.pear, ALL.n)],
+      ["its conversation reached the token limit", pc(ALL.ctx, ALL.n), null, kn(ALL.ctx, ALL.n)], ["ran out of simulator steps", pc(ALL.steps, ALL.n), null, kn(ALL.steps, ALL.n)],
+      ["no valid answer", pc(ALL.parse, ALL.n), null, kn(ALL.parse, ALL.n)]] }],
+    meaning: `The token limit ended ${ALL.ctx} of PEAR's ${ALL.fails} failures in the battery.` }
+  ] },
+{ id: "q2", c: "--c0", num: "Part 2", short: "π0.5's tests",
+  q: "How does PEAR do on π0.5's tests, start by start?", verdict: ["info", "Mixed"],
+  answer: `Same ${ALL.n} starting scenes: PEAR succeeded ${ALL.pear} times, π0.5 ${ALL.pi}. Most PEAR failures (${ALL.ctx} of ${ALL.fails}) ended at the token limit.`,
+  findings: [`PEAR succeeded more often with: <b>${ahead("pear").join("; ") || "none"}</b>.`,
+             `π0.5 succeeded more often with: <b>${ahead("pi").join("; ") || "none"}</b>.`,
+             `<b>${ALL.ctx} of PEAR's ${ALL.fails} failures</b> ended when its conversation reached the token limit.`],
+  exps: [
+  battery("A1", "Trained tasks, trained words", "The 40 tasks both models were trained on, each with its trained instruction.", "How well each model does what it was trained for, on the battery's starts."),
+  battery("B1", "New instructions (LangGap)", "59 tasks with a new object, target or action in trained scenes (LangGap's set).", "Can it do a task it was not trained on, in a scene it knows?"),
+  battery("C2", "Swap the named object", "The named object and its nearest other object swap places before the start (kitchen and grocery tasks with one named object).", "Does it go to the named object, or to where that object usually stands?"),
+  battery("C1", "Move the named object 10 cm", "The named object is moved 10 cm to a free spot before the start (grocery and spatial tasks).", "Does it find the object where it is now?"),
+  battery("D1", "Hide the other objects", "Every movable object except the named one(s) and the target is hidden; trained and new (LangGap) tasks.", "Do the other objects pull it away?"),
+  battery("A1e", "No words", "The 40 trained tasks with an empty instruction.", "How much does the scene alone decide what it does?")
+  ] }
+];
+
+function pearTime(id) {
+  const hours = m => m >= 90 ? `${(m / 60).toFixed(1)} h` : `${Math.round(m)} min`;
+  if (id === "BL") return `${hours(B2.reduce((a, b) => a + b.min, 0))} of PEAR episodes on 1 GPU`;
+  const sel = id === "SET" ? U : U.filter(u => u.id === id);
+  return `${hours(sel.reduce((a, u) => a + u.min, 0))} of PEAR episodes${id === "SET" ? " (battery), on 2 GPUs" : ""}`;
+}
+
+function pearCover() {
+  const hrs = (U.reduce((a, u) => a + u.min, 0) + B2.reduce((a, b) => a + b.min, 0)) / 60;
+  return `<div class="cover"><div class="kicker">LIBERO simulation · PEAR (Qwen3.8-27B-PEAR-LIBERO_only) in 4 bits vs the released π0.5 · <a href="index.html">π0.5 capability map →</a></div>
+    <h1>PEAR and π0.5 on the same tests</h1>
+    <p class="cover-answer">PEAR reasons in words before every move. On ${ALL.n} identical starting scenes it succeeded ${ALL.pear} times, π0.5 ${ALL.pi}. <b>Most of PEAR's failures (${ALL.ctx} of ${ALL.fails}) ended when its conversation reached our token limit.</b></p>
+    ${famKey()}
+    <div class="qcards">${QUESTIONS.map(q => `<button class="qcard" type="button" data-go="${q.id}" style="--c: var(${q.c})"><span class="qn">${q.num}</span><h3>${esc(q.q)}</h3>
+      <span><span class="chip ${q.verdict[0]}">${q.verdict[1]}</span></span><p>${esc(q.answer)}</p></button>`).join("")}</div>
+    <div class="facts"><div class="fact"><b>${ALL.n}</b><span>paired starts: PEAR and π0.5, same scene</span></div><div class="fact"><b>6</b><span>of π0.5's tests (the core set)</span></div>
+      <div class="fact"><b>${B2.length}</b><span>baseline episodes in PEAR's own protocol</span></div><div class="fact"><b>4-bit</b><span>weights; 78k-token conversations (PEAR: 256k)</span></div>
+      <div class="fact"><b>${Math.round(hrs)} h</b><span>of PEAR episodes on 2 GPUs (RTX 4090)</span></div><div class="fact"><b>1</b><span>episode per start (π0.5: its episode 0)</span></div></div></div>`;
+}
+
+function pearMenu() {
+  return `<div class="side-title">PEAR vs π0.5</div><div class="side-sub">Same LIBERO starts · PEAR in 4 bits</div>
+  <button class="nav-q" type="button" data-go="overview" style="--c: var(--c0)"><i class="dot"></i><span><b>Start</b>Overview</span></button>
+  ${QUESTIONS.map(q => `<div class="nav-group" style="--c: var(${q.c})"><button class="nav-q" type="button" data-go="${q.id}"><i class="dot"></i><span><b>${q.num}</b>${esc(q.short)}</span></button>
+    ${q.exps.map(x => `<button class="nav-x" type="button" data-go="${x.id}"><i>${x.id}</i><span>${esc(x.name)}</span></button>`).join("")}</div>`).join("")}
+  <a class="nav-q" href="index.html" style="--c: var(--c0); text-decoration: none"><i class="dot"></i><span><b>π0.5 capability map</b>The full π0.5 study →</span></a>`;
+}
+
+const MATRIX = { objs: ["bowl", "plate", "cream cheese", "wine bottle"], tg: ["stove", "plate", "bowl", "cabinet top", "rack", "top drawer"],
+  cells: [[[10, 10, 1], [10, 10, 1], null, [10, 10, 1], [0, 0], [10, 8, 1]],
+          [[1, 0], null, [7, 2], [0, 8], [0, 0], [0, 0]],
+          [[5, 10], [3, 8], [10, 10, 1], [8, 9], [0, 0], [0, 5]],
+          [[9, 9], [6, 9], [2, 4], [10, 10, 1], [9, 10, 1], [0, 0]]] };
+const F1 = { obj: [27,46,72,75,96,96,97,98,98,98,98,98,98,98,96,97,96,95], unseen: [27,50,74,74,93,85,81,78,72,64,56,53,55,59,64,62,57,56] };
+
+const TRAIN = [["libero_goal", "open the middle drawer of the cabinet", "libero_goal_33bc4a5a", 43, ""], ["libero_goal", "put the bowl on the stove", "libero_goal_33bc4a5a", 48, ""], ["libero_goal", "put the wine bottle on top of the cabinet", "libero_goal_33bc4a5a", 47, ""], ["libero_goal", "open the top drawer and put the bowl inside", "libero_goal_33bc4a5a", 36, ""], ["libero_goal", "put the bowl on top of the cabinet", "libero_goal_33bc4a5a", 46, ""], ["libero_goal", "push the plate to the front of the stove", "libero_goal_33bc4a5a", 33, ""], ["libero_goal", "put the cream cheese in the bowl", "libero_goal_33bc4a5a", 40, ""], ["libero_goal", "turn on the stove", "libero_goal_33bc4a5a", 50, ""], ["libero_goal", "put the bowl on the plate", "libero_goal_33bc4a5a", 49, ""], ["libero_goal", "put the wine bottle on the rack", "libero_goal_33bc4a5a", 36, ""], ["libero_spatial", "pick up the black bowl between the plate and the ramekin and place it on the plate", "libero_spatial_0b8d8a65", 45, ""], ["libero_spatial", "pick up the black bowl next to the ramekin and place it on the plate", "libero_spatial_df9278d2", 45, ""], ["libero_spatial", "pick up the black bowl from table center and place it on the plate", "libero_spatial_a53cc7b7", 46, ""], ["libero_spatial", "pick up the black bowl on the cookie box and place it on the plate", "libero_spatial_c513fafc", 43, ""], ["libero_spatial", "pick up the black bowl in the top drawer of the wooden cabinet and place it on the plate", "libero_spatial_b3f57151", 42, ""], ["libero_spatial", "pick up the black bowl on the ramekin and place it on the plate", "libero_spatial_f8c16e20", 39, ""], ["libero_spatial", "pick up the black bowl next to the cookie box and place it on the plate", "libero_spatial_2f5ed09d", 46, ""], ["libero_spatial", "pick up the black bowl on the stove and place it on the plate", "libero_spatial_da619c34", 35, ""], ["libero_spatial", "pick up the black bowl next to the plate and place it on the plate", "libero_spatial_d0757e95", 47, ""], ["libero_spatial", "pick up the black bowl on the wooden cabinet and place it on the plate", "libero_spatial_883a358a", 44, ""], ["libero_object", "pick up the alphabet soup and place it in the basket", "libero_object_055e56ee", 44, ""], ["libero_object", "pick up the cream cheese and place it in the basket", "libero_object_3034373e", 45, ""], ["libero_object", "pick up the salad dressing and place it in the basket", "libero_object_8dad0971", 47, ""], ["libero_object", "pick up the bbq sauce and place it in the basket", "libero_object_aa0661c1", 46, ""], ["libero_object", "pick up the ketchup and place it in the basket", "libero_object_511d36a6", 45, ""], ["libero_object", "pick up the tomato sauce and place it in the basket", "libero_object_86389b22", 42, ""], ["libero_object", "pick up the butter and place it in the basket", "libero_object_99d7dffd", 45, ""], ["libero_object", "pick up the milk and place it in the basket", "libero_object_ec00b51f", 45, ""], ["libero_object", "pick up the chocolate pudding and place it in the basket", "libero_object_4ec2bbfc", 50, ""], ["libero_object", "pick up the orange juice and place it in the basket", "libero_object_e8979195", 45, ""], ["libero_10", "put both the alphabet soup and the tomato sauce in the basket", "libero_10_4688cad5", 33, "Living room 2"], ["libero_10", "put both the cream cheese box and the butter in the basket", "libero_10_4688cad5", 49, "Living room 2"], ["libero_10", "turn on the stove and put the moka pot on it", "libero_10_773c4dce", 41, "Kitchen 3"], ["libero_10", "put the black bowl in the bottom drawer of the cabinet and close it", "libero_10_bd7dfed4", 35, "Kitchen 4"], ["libero_10", "put the white mug on the left plate and put the yellow and white mug on the right plate", "libero_10_a5b2a137", 38, "Living room 5"], ["libero_10", "pick up the book and place it in the back compartment of the caddy", "libero_10_8a8b1e3d", 41, "Study 1"], ["libero_10", "put the white mug on the plate and put the chocolate pudding to the right of the plate", "libero_10_d0717c4f", 36, "Living room 6"], ["libero_10", "put both the alphabet soup and the cream cheese box in the basket", "libero_10_d80e4158", 43, "Living room 1"], ["libero_10", "put both moka pots on the stove", "libero_10_6e64c4d4", 29, "Kitchen 8"], ["libero_10", "put the yellow and white mug in the microwave and close it", "libero_10_c82ae87c", 34, "Kitchen 6"]];  // [suite, trained instruction, scene image, demonstrations, room] from make_scenes.py
+const GLANCE = {"A1": ["all 40", "5 prompts × 10 starts", "success; did another trained task"], "A2": ["10 kitchen tasks", "20 starts, the same for all 10", "success; different outcomes per start"], "A3": ["all 40 (offline)", "586 frames (5 runs × 3 moments) × 6 versions × 6 samples", "change of the planned action vs resampling; turn of the hand's direction"], "B1": ["59 LangGap new tasks", "10 starts", "success; first grasp; did a trained task"], "B2": ["kitchen: 18 object → target pairs", "10 starts taken mid-grasp from recorded runs", "success; which target the object ended at"], "B3": ["the 20-task set", "5 rewordings × 10 starts", "success, start by start against A1"], "B5": ["28 one-object tasks", "10 starts", "did the scene's trained task; first grasp"], "C1": ["20 (grocery + spatial)", "4 distances × 10 starts; spatial: where a free spot existed (682 of 800 run)", "success; hand reached the new or the old place"], "C2": ["18 (kitchen + grocery)", "10 starts", "success; first grasp: asked-for or swapped-in object"], "C3": ["28 one-object tasks", "10 starts", "gripper closed within 8 cm of the empty spot; grabbed another object"], "C4": ["28 one-object tasks", "2 timings × 5 starts", "first close nearer the old or the new place; success"], "C5": ["all 40", "2 cameras × 5 starts", "success"], "D1": ["83 (28 trained + 55 LangGap new)", "10 starts", "success, start by start against A1 / B1"], "D2": ["kitchen: 6 trained tasks + 4 new pairs", "3 moments × 10 recorded runs", "success from that moment"], "D3": ["9 LIBERO-10 two-part tasks", "10 starts", "success; when each part was done"], "D4": ["kitchen: 22 object → target pairs", "2 versions × 10 starts", "success per pair"], "E1": ["27 LIBERO-90 tasks", "10 official starts", "success; first grasp"], "E2": ["the 20-task set", "4 changes × 5 starts", "success, start by start against A1"], "E3": ["the 20-task set", "3 colours × 5 starts", "success, start by start against A1"], "E4": ["the 20-task set", "3 moves × 5 starts", "success, start by start against A1"], "E5": ["the 20-task set (+5 kitchen)", "2 changes × 5 starts (+10); target recoloured: 18 of the 20", "success, start by start against A1"], "H1": ["10 kitchen tasks", "2 switch times × 10 starts", "new task done; first task done"], "H2": ["28 one-object tasks", "5 starts", "picked up again; success"], "H3": ["the 20-task set", "2 poses × 5 starts", "success, start by start against A1"], "H4": ["28 one-object tasks", "2 changes × 5 starts", "success, start by start against A1"], "F1": ["kitchen images (offline)", "100 start images × 22 instructions", "probe accuracy per layer"], "F2": ["kitchen images (offline)", "20 images × 6 instruction pairs", "how far the action moves toward the other instruction"], "F3": ["kitchen images (offline)", "the F1 samples", "share of attention on images, words, tokens"]};  // tasks used, runs per task, what is counted
+const TIMES = { series: {"A1": 268.8, "A2": 16.2, "B1": 119.7, "B2": 25.4, "B3": 89.9, "B5": 35.2, "C1": 92.5, "C2": 31.0, "C3": 55.2, "C4": 42.1, "C5": 81.8, "D1": 111.5, "D2": 23.4, "D3": 17.1, "D4": 57.6, "E1": 55.0, "E2": 35.7, "E3": 27.2, "E4": 37.2, "E5": 21.3, "H1": 36.7, "H2": 17.4, "H3": 25.9, "H4": 24.9}, episodes: {"A1": 2000, "A2": 200, "B1": 590, "B2": 180, "B3": 1000, "B5": 280, "C1": 682, "C2": 180, "C3": 280, "C4": 280, "C5": 400, "D1": 830, "D2": 297, "D3": 90, "D4": 440, "E1": 270, "E2": 400, "E3": 300, "E4": 300, "E5": 240, "H1": 200, "H2": 140, "H3": 200, "H4": 280}, offline: {"A3": 62, "F1": 8, "F2": 18, "F3": 0},
+  wall: 366.3, total: 385.3, colours: 2.7 };  // minutes
+const SERIES_TOTAL = Object.values(TIMES.series).reduce((a, b) => a + b, 0), SPEEDUP = SERIES_TOTAL / TIMES.wall;
+const hm = m => { const r = Math.round(m); return m < 1 ? "< 1 min" : r < 60 ? r + " min" : Math.floor(r / 60) + " h " + String(r % 60).padStart(2, "0") + " min"; };
+const timeOf = id => TIMES.series[id] != null ? { dual: TIMES.series[id] / SPEEDUP, series: TIMES.series[id] } : TIMES.offline[id] != null ? { dual: TIMES.offline[id], series: TIMES.offline[id], offline: true } : null;
+const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+// slides: cover, then each question followed by its experiments, then the method
+const SLIDES = [{ kind: "cover", c: "--c0", crumb: "Overview" }];
+const SUITES = [
+  { id: "libero_goal", fam: "kitchen", key: "train-goal", name: "LIBERO-Goal", short: "Goal", scenes: "1 kitchen",
+    differs: "Only the goal. Same objects in the same places, so the words are the only cue.",
+    lead: "All 10 tasks share this one kitchen. The scene is identical; only the instruction says which task to do." },
+  { id: "libero_spatial", fam: "spatial", key: "train-spatial", name: "LIBERO-Spatial", short: "Spatial", scenes: "10 arrangements",
+    differs: "Where the two identical black bowls stand. The words say which bowl, by its place.",
+    lead: "The same objects in 10 arrangements: two identical black bowls, a plate, a ramekin, a cookie box, a cabinet and a stove. Each arrangement was trained with one task." },
+  { id: "libero_object", fam: "grocery", key: "train-object", name: "LIBERO-Object", short: "Object", scenes: "10 grocery scenes",
+    differs: "Which groceries are on the floor. The target is always the basket.",
+    lead: "10 grocery scenes on the floor, one task each: always “pick up the … and place it in the basket”." },
+  { id: "libero_10", fam: "long", key: "train-10", name: "LIBERO-10", short: "Long tasks", scenes: "9 rooms",
+    differs: "Two-part tasks in kitchens, living rooms and a study.",
+    lead: "Longer tasks with two parts, in 9 rooms. Living room 2 holds two tasks; every other room holds one." }
+];
+QUESTIONS.forEach(q => {
+  SLIDES.push({ kind: "question", q, c: q.c, crumb: `<b>${q.num}</b> · ${esc(q.q)}`, key: q.id });
+  q.exps.forEach(x => SLIDES.push({ kind: "exp", q, x, c: q.c, crumb: `<b>${q.num}</b> · ${esc(q.short)} · ${x.id}`, key: x.id }));
+});
+SLIDES[0].key = "overview";
+
+function bars(groups, xf) {  // bar colour = the family the runs come from (row label, group title, or the experiment's only family); slate = several pooled
+  return `<div class="groups">${groups.map(g => {
+    const gf = famOf(g.t) || xf;
+    return `<div class="group"><div class="gt">${esc(g.t)}</div>${g.rows.map(([l, v, k, txt]) => {
+      const f = famOf(l) || gf;
+      return `<div class="bar ${k || ""}${f ? " fb" : ""}${f === "l90" ? " hatch" : ""}"${f ? ` style="--f: var(--f-${f})"` : ""}><span class="lab">${esc(l)}</span><span class="track"><span class="fill" style="width:${Math.max(0.8, 100 * v / (g.max || 100))}%"></span></span><span class="val">${txt || v + "%"}</span></div>`;
+    }).join("")}</div>`;
+  }).join("")}</div>`;
+}
+
+function matrix() {
+  const head = `<tr><th></th>${MATRIX.tg.map(t => `<th>${t}</th>`).join("")}</tr>`;
+  const body = MATRIX.objs.map((o, i) => `<tr><th class="r">${o}</th>${MATRIX.cells[i].map(c => {
+    if (!c) return `<td class="na">—</td>`;
+    const a = Math.round(8 + 42 * (c[0] + c[1]) / 20);
+    return `<td class="${c[2] ? "tr" : ""}" style="background: color-mix(in srgb, var(--f-kitchen) ${a}%, var(--panel))">${c[0]} · ${c[1]}</td>`;
+  }).join("")}</tr>`).join("");
+  return `<div class="group"><div class="gt">Kitchen, successes out of 10: all objects · other objects removed</div><div class="mx-wrap"><table class="matrix">${head}${body}</table></div>
+    <div class="mx-key">Outlined = a pair it was trained on. Darker = more successes.</div></div>`;
+}
+
+function chart() {
+  const W = 620, H = 230, L = 40, R = 14, T = 12, B = 30;
+  const x = i => L + (W - L - R) * i / 17, y = v => T + (H - T - B) * (1 - v / 100);
+  const line = (vals, col, dash, w) => `<polyline fill="none" style="stroke: var(${col})" stroke-width="${w || 2.5}" ${dash ? `stroke-dasharray="${dash}"` : ""} points="${vals.map((v, i) => x(i).toFixed(1) + "," + y(v).toFixed(1)).join(" ")}"/>`;
+  const grid = [0, 25, 50, 75, 100].map(v => `<line class="gl" x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}"/><text x="${L - 8}" y="${y(v) + 4}" text-anchor="end">${v}%</text>`).join("");
+  const xt = [0, 4, 8, 12, 17].map(i => `<text x="${x(i)}" y="${H - 9}" text-anchor="middle">${i}</text>`).join("");
+  return `<div class="group"><div class="gt">Kitchen images: how well the named object can be read back, by layer</div>
+    <svg class="chart" viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Probe accuracy by layer">${grid}${xt}
+      ${line(Array(18).fill(100), "--muted", "", 1.5)}${line(Array(18).fill(25), "--muted", "2 4", 1.5)}${line(F1.obj, "--f-kitchen")}${line(F1.unseen, "--f-kitchen", "7 5")}
+      <text x="${x(14.5)}" y="${H - 9}" text-anchor="middle">layer →</text></svg>
+    <div class="legend"><span><i style="background: var(--f-kitchen)"></i>action part: which object</span><span><i class="dash" style="--lc: var(--f-kitchen)"></i>same, for targets never seen with that object</span>
+      <span><i style="background: var(--muted)"></i>the words themselves: 100%</span><span><i class="dot" style="--lc: var(--muted)"></i>chance (25%)</span></div></div>`;
+}
+
+function promptBox([label, text]) {
+  const none = text === "";
+  const isNote = text === SAME || label === "and";
+  return `<div class="prompt"><small>${esc(label)}</small><code class="${none || isNote ? "none" : ""}">${none ? "(empty: no words at all)" : isNote ? esc(text) : "“" + esc(text) + "”"}</code></div>`;
+}
+
+function trainOverview() {
+  const rows = SUITES.map(su => {
+    const ts = TRAIN.filter(t => t[0] === su.id), n = new Set(ts.map(t => t[2])).size, d = ts.reduce((a, t) => a + t[3], 0);
+    return `<tr class="go-row" data-go="${su.key}"><td class="nm">${famSpan(su.fam, FAMS[su.fam].name)}<small class="nt">${FAMS[su.fam].name === su.name ? FAMS[su.fam].suite : su.name}</small></td><td class="num">${ts.length}</td><td class="num">${n}</td><td class="num">${d}</td><td>${esc(su.differs)}</td></tr>`;
+  }).join("");
+  return `<div class="qhead"><span class="qn" style="color: var(--c0)">Before the questions</span><h2>What π0.5 was trained on</h2></div>
+    <p class="tline">The official checkpoint is π0.5's general base model fine-tuned on LIBERO: <b>40 tasks</b> in 4 suites, <b>1,693 demonstrations</b>, 30,000 training steps. Everything else in this study is new to it. Each family keeps its colour on every slide.</p>
+    <div class="envbox"><b>The environment.</b> LIBERO, a MuJoCo simulation of a Franka Panda arm at a table (grocery scenes: on the floor).
+      π0.5 sees two cameras, a fixed scene camera and one on the wrist, plus the instruction; it does not get the arm's joint angles.
+      Each step it outputs 7 numbers (move and turn the hand, open or close the gripper) and plans 10 steps at a time.</div>
+    <table class="suites"><tr><th>Family · suite</th><th>Tasks</th><th>Scenes</th><th>Demos</th><th>What differs between its tasks</th></tr>${rows}</table>
+    <div class="why-note"><b>Why it matters:</b> outside the shared kitchen, the scene alone almost says which task was trained there.
+      That is what A1 found: with no words at all, 67–74% success in those scenes, but 10% in the kitchen. LIBERO-90's 90 tasks were not in the training data (E1 uses them).</div>`;
+}
+
+function suiteSlide(su) {
+  const ts = TRAIN.map((t, i) => ({ t, i })).filter(o => o.t[0] === su.id);
+  const fam = FAMS[su.fam];
+  const head = `<div class="qhead"><span class="qn nt">Training data · ${su.name}</span><h2>${famSpan(su.fam, fam.name)}<span class="nt">${fam.name === su.name ? "" : " · " + su.name}: ${ts.length} tasks, ${su.scenes}</span></h2><p class="tline" style="margin:0">${esc(su.lead)}</p></div>`;
+  if (su.id === "libero_goal") {
+    return head + `<div class="goal-wrap"><img class="scene-img" src="${sceneImg(ts[0].t[2])}" alt="The LIBERO-Goal kitchen"><ol class="tasklist">${ts.map((o, k) =>
+      `<li><span class="i">${k + 1}</span><q>${esc(o.t[1])}</q><span class="d">${o.t[3]} demos</span></li>`).join("")}</ol></div>`;
+  }
+  const groups = [];
+  ts.forEach(o => { const g = groups.find(x => x.scene === o.t[2]); if (g) g.tasks.push(o.t); else groups.push({ scene: o.t[2], room: o.t[4], tasks: [o.t] }); });
+  return head + `<div class="scene-grid">${groups.map((g, k) => `<div class="scene-card ${g.tasks.length > 1 ? "shared" : ""}">
+      <img class="scene-img" src="${sceneImg(g.scene)}" alt="${esc(g.room || su.name + " scene " + (k + 1))}" loading="lazy">
+      <div class="sb"><span class="rm nt">${esc(g.room || (su.id === "libero_spatial" ? "Arrangement " : "Scene ") + (k + 1))}</span>
+      ${g.tasks.length > 1 ? `<span class="two">${g.tasks.length} tasks share this scene</span>` : ""}
+      ${g.tasks.map(t => `<q>${esc(t[1])}</q><span class="d">${t[3]} demos</span>`).join("")}</div></div>`).join("")}</div>`;
+}
+
+function famKey() {
+  return `<div class="famkey"><span class="fk-t">Colour = scene family</span>${FAM_ORDER.map(f => `<button class="fk${f === "l90" ? " l90" : ""}" type="button" data-go="${FAMS[f].go}" style="--f: var(--f-${f})"><i></i><b class="nt">${FAMS[f].name}</b><span class="nt">${FAMS[f].suite} · ${FAMS[f].what}</span></button>`).join("")}
+    <span class="fk-n nt">Slate bars: several families pooled.</span></div>`;
+}
+
+function cover() { return pearCover(); }
+
+function question(q) {
+  return `<div class="qhead"><span class="qn">${q.num}</span><h2>${esc(q.q)}</h2><div class="qline"><span class="chip ${q.verdict[0]}">${q.verdict[1]}</span><p>${esc(q.answer)}</p></div></div>
+    <ul class="findings">${q.findings.map(f => `<li>${f}</li>`).join("")}</ul>
+    <div class="xlist-t">Experiments</div>
+    <div class="xlist">${q.exps.map(x => `<button class="xrow" type="button" data-go="${x.id}"><span class="id">${x.id}</span><span class="nm">${esc(x.name)}</span><span class="rs">${esc(x.sum)}</span><span class="ar">→</span></button>`).join("")}</div>`;
+}
+
+function experiment(x) {
+  const media = x.videos ? `<div class="media">${x.videos.map(v => `<div class="vid"><video src="${v.src}" poster="${v.poster}" muted autoplay loop playsinline controls preload="auto"></video><span class="vcap">${famSpan(v.fam, v.label)} · ${esc(v.cap)}</span></div>`).join("")}</div>` : "";
+  const result = x.matrix ? matrix() : x.chart ? chart() : x.result ? bars(x.result, soleFam(x.id)) : "";
+  const text = `<div class="blk"><h4>What we did</h4><p>${esc(x.did)}</p></div>
+      <div class="blk"><h4>Why</h4><p class="why">${esc(x.why)}</p></div>
+      <div class="blk"><h4>Input prompt${x.prompts.length > 1 ? "s" : ""}</h4><div class="prompts">${x.prompts.map(promptBox).join("")}</div>${x.promptNote ? `<span class="vcap">${esc(x.promptNote)}</span>` : ""}</div>`;
+  const when = pearTime(x.id);
+  return `<div class="xhead"><span class="xid">${x.id}</span><h2>${esc(x.name)}</h2></div>
+    <div class="xmeta"><span><b>Scenes</b>${famsOf(x.id).map(f => famSpan(f, FAMS[f].short)).join(" ")}</span><span><b>Size</b>${esc(x.n)}</span>${when ? `<span><b>Time</b>${when}</span>` : ""}</div>
+    ${x.videos ? "" : `<div class="offline"><b>No video</b>${esc(x.offline)}</div>`}
+    <div class="xbody ${x.videos ? "" : "solo"}">${x.videos ? `<div>${text}</div>${media}` : `<div class="cols2">${text}</div>`}</div>
+    <div class="xfoot"><div class="blk"><h4>Result</h4>${result}</div><div class="meaning"><h4>What it means</h4><p>${esc(x.meaning)}</p></div></div>`;
+}
+
+function compute() {
+  return `<div class="qhead"><span class="qn" style="color: var(--c0)">Method</span><h2>How a result is computed</h2></div>
+    <div class="defs"><div class="def"><b>Episode</b><span>One run in the simulator: one task, one starting scene, until the goal is reached or the step limit. It gives one success or failure. About 3–20 seconds of compute.</span></div>
+      <div class="def"><b>Setup</b><span>One task under one condition (e.g. “bowl on the stove, no words”): 5 to 20 episodes, each from a different starting scene. 749 of the 1,259 setups have 10, 500 have 5, and 10 have 20.</span></div>
+      <div class="def"><b>Offline experiment</b><span>A3, F1–F3: the robot never moves. π0.5 is only given saved camera images and asked for actions, or its internal state is read.</span></div></div>
+    <ol class="steps">
+      <li><span><b>Starting scene.</b> For episode <i>e</i> of task <i>T</i> the random generator is seeded from “T/e”; LIBERO then places the objects at random inside the task's allowed areas. So every version of a task (normal, no words, swapped, recoloured…) begins from the <b>same starting scenes</b>.</span></li>
+      <li><span><b>Running.</b> π0.5 gets both camera images and the prompt and returns 10 actions; 5 are executed, then it is asked again. At most 300 steps (LIBERO-10: 520, LIBERO-90: 400).</span></li>
+      <li><span><b>Success.</b> After every step the simulator checks the task's goal from its task file, e.g. “the bowl is on the stove's cooking area” or “the top drawer is open”. No person or model judges it. The episode stops at success.</span></li>
+      <li><span><b>Extra measurements.</b> Logged every step: the first object grasped, objects touched, where the gripper started to close, the hand's path, object positions at start and end, and whether another trained task's goal came true.</span></li>
+      <li><span><b>Numbers.</b> Rate = successes ÷ episodes, with a 95% range. A condition is compared with the normal run start by start, counting only the starts where one of the two succeeded and the other did not (McNemar test). Rates are pooled per suite; a single task's 10 runs appear only as examples. Repeating the normal run on the same 400 starts changed the outcome of 8 runs (7 of them on the long LIBERO-10 tasks; 389 and 387 successes), so differences of a few points are within run-to-run variation.</span></li>
+    </ol>`;
+}
+
+function glance() {
+  let rows = "";
+  QUESTIONS.forEach(q => {
+    rows += `<tr class="qrow" style="--c: var(${q.c})"><td colspan="9">${q.num} · ${esc(q.q)}</td></tr>`;
+    q.exps.forEach(x => {
+      const g = GLANCE[x.id] || ["", "", ""], tm = timeOf(x.id), n = TIMES.episodes[x.id];
+      rows += `<tr class="go-row" data-go="${x.id}" style="--c: var(${q.c})"><td class="id">${x.id}</td><td>${esc(x.name)}</td><td class="sc">${famDots(x.id)}</td><td>${esc(g[0])}</td><td>${esc(g[1])}</td>
+        <td class="n">${n ? n.toLocaleString("en-US") : "offline"}</td><td>${esc(g[2])}</td>
+        <td class="t">${tm ? (tm.offline && x.id === "F3" ? "with F1" : hm(tm.dual)) : ""}</td><td class="t">${tm ? (tm.offline && x.id === "F3" ? "with F1" : hm(tm.series)) : ""}</td></tr>`;
+    });
+  });
+  const eps = Object.values(TIMES.episodes).reduce((a, b) => a + b, 0);
+  rows += `<tr class="total"><td></td><td>All robot runs</td><td></td><td></td><td></td><td class="n">${eps.toLocaleString("en-US")}</td><td></td><td class="t">${hm(TIMES.wall)}</td><td class="t">${hm(SERIES_TOTAL)}</td></tr>`;
+  const offline = TIMES.offline.A3 + TIMES.offline.F1 + TIMES.offline.F2 + TIMES.colours;
+  return `<div class="qhead"><span class="qn" style="color: var(--c0)">Method</span><h2>All experiments: tasks, episodes and time</h2></div>
+    <div class="timebox">
+      <div class="tcard"><h3>As run: 2 GPUs</h3><div class="big">${hm(TIMES.total)}</div><ul>
+        <li>2 RTX 4090s, 4 copies of π0.5 and the simulator in parallel</li>
+        <li>Robot runs: ${hm(TIMES.wall)} for ${eps.toLocaleString("en-US")} episodes (≈ ${Math.round(eps / TIMES.wall)} per minute)</li>
+        <li>A3 (${TIMES.offline.A3} min) ran alongside; colour check ${Math.round(TIMES.colours)} min; F1 and F2 in parallel at the end (${TIMES.offline.F2} min)</li></ul></div>
+      <div class="tcard"><h3>In series: one copy, back to back</h3><div class="big">${hm(SERIES_TOTAL + offline)}</div><ul>
+        <li>Robot runs: ${hm(SERIES_TOTAL)} (sum of every episode's time)</li>
+        <li>Offline parts: ${hm(offline)} (A3, colour check, F1, F2)</li>
+        <li>The parallel run was ${SPEEDUP.toFixed(1)}× faster. Episode times were measured with 4 copies sharing 2 GPUs; one copy alone steps about 20% faster.</li></ul></div>
+    </div>
+    <div class="glance-wrap"><table class="glance"><tr><th>Exp</th><th>Name</th><th>Scenes</th><th>Tasks used</th><th>Per task</th><th style="text-align:right">Episodes</th><th>What is counted</th><th style="text-align:right">2 GPUs</th><th style="text-align:right">In series</th></tr>${rows}</table></div>
+    <p class="vcap" style="margin-top:8px">“2 GPUs” = the experiment's share of the parallel run (its series time ÷ ${SPEEDUP.toFixed(1)}). The 20-task set = 8 kitchen, 6 grocery and 6 spatial tasks. One-object tasks = the 28 trained tasks with a single object to grasp. 10,190 runs were planned; 131 could not be set up (C1: 118 spatial runs with no free spot for the moved object; D2: 3; E5: 10).</p>`;
+}
+
+const app = document.getElementById("app"), slideEl = document.getElementById("slide"), side = document.getElementById("side");
+
+side.innerHTML = famTag(pearMenu());
+document.getElementById("fkey").innerHTML = FAM_ORDER.map(f => `<button class="fki${f === "l90" ? " l90" : ""}" type="button" data-go="${FAMS[f].go}" style="--f: var(--f-${f})" title="${FAMS[f].name} · ${FAMS[f].suite}"><i></i>${FAMS[f].short}</button>`).join("");
+
+let cur = 0;
+function show(i) {
+  cur = Math.max(0, Math.min(SLIDES.length - 1, i));
+  const s = SLIDES[cur];
+  slideEl.style.setProperty("--c", `var(${s.c})`);
+  document.querySelector(".stage").style.setProperty("--c", `var(${s.c})`);
+  slideEl.innerHTML = famTag(s.kind === "cover" ? cover() : s.kind === "train" ? trainOverview() : s.kind === "suite" ? suiteSlide(s.su)
+    : s.kind === "question" ? question(s.q) : s.kind === "exp" ? experiment(s.x) : s.kind === "compute" ? compute() : glance());
+  slideEl.classList.remove("enter"); void slideEl.offsetWidth; slideEl.classList.add("enter");
+  document.getElementById("crumb").innerHTML = s.crumb;
+  document.getElementById("count").textContent = `${cur + 1} / ${SLIDES.length}`;
+  document.getElementById("prog").style.width = `${100 * (cur + 1) / SLIDES.length}%`;
+  document.getElementById("prev").disabled = cur === 0;
+  document.getElementById("next").disabled = cur === SLIDES.length - 1;
+  side.querySelectorAll("[data-go]").forEach(b => b.classList.toggle("on", b.dataset.go === s.key || (s.kind === "exp" && b.dataset.go === s.q.id && b.classList.contains("nav-q"))));
+  const active = side.querySelector(`[data-go="${s.key}"]`);
+  if (active) active.scrollIntoView({ block: "nearest" });
+  slideEl.querySelectorAll("video").forEach(v => {
+    v.muted = true;
+    const start = () => { const p = v.play(); if (p) p.catch(() => {}); };
+    start();
+    v.addEventListener("canplay", start, { once: true });
+  });
+  document.getElementById("scroll").scrollTop = 0;
+  try { history.replaceState(null, "", "#" + s.key); localStorage.setItem("pear-map-slide", s.key); } catch (e) {}
+  if (window.matchMedia("(max-width: 860px)").matches) app.classList.add("closed");
+}
+const go = key => { const i = SLIDES.findIndex(s => s.key === key); if (i >= 0 && i !== cur) show(i); };
+window.addEventListener("hashchange", () => go(location.hash.slice(1)));
+
+document.addEventListener("click", e => { const t = e.target.closest("[data-go]"); if (t) go(t.dataset.go); });
+document.getElementById("prev").onclick = () => show(cur - 1);
+document.getElementById("next").onclick = () => show(cur + 1);
+document.getElementById("menu").onclick = () => app.classList.toggle("closed");
+const toggleTheme = () => {
+  const root = document.documentElement;
+  const dark = root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+  root.dataset.theme = dark ? "light" : "dark";
+  try { localStorage.setItem("pi05-map-theme", root.dataset.theme); } catch (e) {}
+};
+const toggleFull = () => { if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); else document.documentElement.requestFullscreen().catch(() => {}); };
+document.getElementById("theme").onclick = toggleTheme;
+document.getElementById("full").onclick = toggleFull;
+document.addEventListener("keydown", e => {
+  if (e.altKey || e.ctrlKey || e.metaKey) return;
+  if (["ArrowRight", "PageDown", " "].includes(e.key) && e.target.tagName !== "VIDEO") { e.preventDefault(); show(cur + 1); }
+  else if (["ArrowLeft", "PageUp"].includes(e.key)) { e.preventDefault(); show(cur - 1); }
+  else if (e.key === "Home") show(0);
+  else if (e.key === "End") show(SLIDES.length - 1);
+  else if (e.key === "f" || e.key === "F") toggleFull();
+  else if (e.key === "m" || e.key === "M") app.classList.toggle("closed");
+  else if (e.key === "t" || e.key === "T") toggleTheme();
+});
+try { const t = localStorage.getItem("pi05-map-theme"); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
+let startKey = location.hash.slice(1);
+if (!startKey) { try { startKey = localStorage.getItem("pear-map-slide") || ""; } catch (e) {} }
+const startIndex = SLIDES.findIndex(s => s.key === startKey);
+show(startIndex >= 0 ? startIndex : 0);
+</script>
+</body>
+</html>
