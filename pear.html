@@ -675,7 +675,7 @@ function resultOf(id) {
 
 function meaningOf(id) {
   const st = stats(id);
-  const skip = st.skipped ? ` ${st.skipped} start${st.skipped > 1 ? "s were" : " was"} skipped by the battery (no free spot for the edit).` : "";
+  const skip = st.skipped ? ` ${st.skipped} start${st.skipped > 1 ? "s were" : " was"} skipped for both models (the moved object sank or fell in every try).` : "";
   return `Start by start: both succeeded ${st.both}, only PEAR ${st.po}, only π0.5 ${st.pio}, neither ${st.none}.${skip}` +
     (st.fails ? ` ${st.ctx} of PEAR's ${st.fails} failures ended when its conversation reached the token limit (about 78k tokens here; PEAR's own runs allow 256k).` : "");
 }
