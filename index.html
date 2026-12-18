@@ -573,12 +573,12 @@ const QUESTIONS = [
     result: [{ t: "Success", rows: [["both cameras", 98, "ref"], ["scene camera hidden", 57], ["… on long LIBERO-10 tasks", 12], ["wrist camera hidden", 2]] }],
     meaning: "It cannot work without the wrist camera; the scene camera matters most for long tasks." }
   ] },
-{ id: "q6", c: "--c0", num: "Inside the network", short: "Where the words go",
+{ id: "q6", c: "--c0", num: "Inside the network", short: "Attention: where the words go",
   q: "Where do the words go inside the network?", verdict: ["info", "Finding"],
   answer: "The instruction does reach the part that makes the actions. But it acts mostly indirectly, through the image features, and stays tied to familiar object–target pairs.",
   findings: ["The action part knows the object and the target: <b>96–100%</b> readable from layer 4 on (F1).",
              "But the words steer mostly through the image features: swapping those moves the action <b>78%</b>, swapping the words' own features <b>18%</b> (F2).",
-             "Only <b>3.8%</b> of the action part's attention lands on the words (F3)."],
+             "Attention: only <b>3.8%</b> of the action part's attention lands on the words, at most <b>8.8%</b> in any layer (F3)."],
   exps: [
   { id: "F1", name: "What the action part knows", n: "2,200 samples, offline", sum: "Object and target readable from layer 4: 96–100%",
     did: "We fed the same kitchen images with 22 instructions (“put the <object> on / in the <target>”). At each of the 18 layers, a simple linear classifier tries to read back which object was named, tested on images (or targets) it did not see.",
@@ -594,13 +594,14 @@ const QUESTIONS = [
     offline: "Offline analysis: no robot movement.",
     result: [{ t: "How far the action moves towards B's", rows: [["swap the word features", 18, null, "18% (3–27)"], ["swap the image features", 78, null, "78% (74–89)"], ["swap both (check)", 100, "ref"], ["word features, one layer only (mean of 4 pairs)", 8, null, "≤ 8%"]] }],
     meaning: "The instruction reaches the actions mostly through the image features, which have already absorbed the words." },
-  { id: "F3", name: "Where the action part looks", n: "same samples, offline", sum: "3.8% of its attention is on the words",
-    did: "We measured the share of the action part's attention on the images, the words and its own tokens, averaged over the 18 layers.",
+  { id: "F3", name: "Attention: where the action part looks", n: "same samples, offline", sum: "Attention: only 3.8% on the words",
+    did: "In every layer, each action token spreads its attention (weights that add up to 100%) over the image features, the start token, the words, the newline after the prompt and the action tokens. We add up the share of each kind and average it over heads, action tokens, denoising steps and samples, layer by layer.",
+    attnChart: true,
     why: "Does the action part look at the words directly?",
     prompts: [["same 22 instructions", "put the bowl on the stove, …"]],
     offline: "Offline analysis: no robot movement.",
-    result: [{ t: "Share of attention", rows: [["image features", 33, null, "33%"], ["start token (an attention sink)", 32, "ref", "32%"], ["its own action tokens", 25, "ref", "25%"], ["the words", 4, null, "3.8%"]] }],
-    meaning: "Very little direct attention on the words (0.2–8.8% per layer)." }
+    result: [{ t: "Share of attention (the five parts add up to 100%)", rows: [["image features (both cameras)", 33, null, "33%"], ["start token (an attention sink)", 32, "ref", "32%"], ["its own action tokens", 25, "ref", "25%"], ["the newline token after the prompt", 6, "ref", "6%"], ["the words", 4, null, "3.8%"]] }],
+    meaning: "The words get only 3.8% of the attention on average and at most 8.8% in any layer. The other 96% goes to the image features (33%), the start token (32%), the action tokens themselves (25%) and the newline token that ends the prompt (6%). The start token takes much attention without carrying information (an attention sink). So the action part hardly reads the words directly. It gets the instruction through the image features, which have already absorbed the words (F2)." }
   ] }
 ];
 
@@ -681,6 +682,32 @@ function chart() {
       <span><i style="background: var(--muted)"></i>the words themselves: 100%</span><span><i class="dot" style="--lc: var(--muted)"></i>chance (25%)</span></div></div>`;
 }
 
+// F3: the action tokens' attention, layer by layer (lab outputs/diag/F1/report.json, attention_share, in %)
+const ATTN = {"images": [24.2, 3.9, 33.2, 51.1, 46.6, 36.6, 34.5, 35.8, 43.7, 50.8, 42.5, 16.5, 31.8, 34.2, 44.5, 41.4, 14.0, 11.7], "bos": [67.3, 87.5, 41.3, 27.9, 16.3, 52.7, 34.0, 15.7, 32.9, 10.5, 42.4, 60.4, 26.2, 32.5, 4.5, 8.3, 6.3, 7.9], "actions": [5.8, 5.1, 21.4, 13.9, 23.2, 1.0, 18.5, 32.2, 10.2, 23.3, 5.0, 6.5, 35.5, 16.1, 39.2, 42.4, 72.9, 79.4], "newline": [2.5, 0.5, 1.0, 4.4, 5.2, 8.1, 9.2, 10.7, 10.3, 11.7, 5.5, 12.5, 2.4, 14.9, 5.3, 2.7, 1.9, 0.2], "words": [0.2, 2.9, 3.0, 2.7, 8.8, 1.6, 3.8, 5.6, 2.9, 3.6, 4.5, 4.2, 4.2, 2.3, 6.5, 5.2, 5.0, 0.8]};
+function attnChart() {
+  const W = 620, H = 250, L = 40, R = 14, T = 22, B = 30, n = ATTN.words.length;
+  const bw = (W - L - R) / n, y = v => T + (H - T - B) * (1 - v / 100);
+  const parts = [["images", "#3d4a5c", "image features"], ["bos", "#b9c0c9", "start token (attention sink)"],
+                 ["actions", "#7f8a99", "its own action tokens"], ["newline", "#e3e6ea", "newline after the prompt"],
+                 ["words", "#e09a2e", "the words"]];
+  let bars = "";
+  for (let i = 0; i < n; i++) {
+    let acc = 0;
+    for (const [k, col, lab] of parts) {
+      const v = ATTN[k][i];
+      bars += `<rect x="${(L + i * bw + 2).toFixed(1)}" y="${y(acc + v).toFixed(1)}" width="${(bw - 4).toFixed(1)}" height="${(y(acc) - y(acc + v)).toFixed(1)}" fill="${col}" stroke="var(--panel)" stroke-width="1"><title>layer ${i}, ${lab}: ${v}%</title></rect>`;
+      acc += v;
+    }
+    bars += `<text x="${(L + i * bw + bw / 2).toFixed(1)}" y="${T - 8}" text-anchor="middle" style="fill: #e09a2e">${Math.round(ATTN.words[i])}</text>`;
+  }
+  const grid = [0, 25, 50, 75, 100].map(v => `<text x="${L - 8}" y="${y(v) + 4}" text-anchor="end">${v}%</text>`).join("");
+  const xt = [0, 4, 8, 12, 17].map(i => `<text x="${(L + i * bw + bw / 2).toFixed(1)}" y="${H - 9}" text-anchor="middle">${i}</text>`).join("");
+  return `<div class="group"><div class="gt">Kitchen images: where the action part's attention goes, layer by layer (orange number on top: % on the words)</div>
+    <svg class="chart" viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Attention share by layer">${grid}${xt}${bars}
+      <text x="${(L + 14.5 * bw).toFixed(1)}" y="${H - 9}" text-anchor="middle">layer →</text></svg>
+    <div class="legend">${parts.map(([k, col, lab]) => `<span><i style="background: ${col}; width: 10px; height: 10px"></i>${lab}</span>`).join("")}</div></div>`;
+}
+
 function promptBox([label, text]) {
   const none = text === "";
   const isNote = text === SAME || label === "and";
@@ -744,7 +771,7 @@ function question(q) {
 
 function experiment(x) {
   const media = x.videos ? `<div class="media">${x.videos.map(v => `<div class="vid"><video src="${v.src}" poster="${v.poster}" muted autoplay loop playsinline controls preload="auto"></video><span class="vcap">${famSpan(v.fam, v.label)} · ${esc(v.cap)}</span></div>`).join("")}</div>` : "";
-  const result = x.matrix ? matrix() : x.chart ? chart() : x.result ? bars(x.result, soleFam(x.id)) : "";
+  const result = x.matrix ? matrix() : x.chart ? chart() : x.attnChart ? attnChart() + bars(x.result, soleFam(x.id)) : x.result ? bars(x.result, soleFam(x.id)) : "";
   const text = `<div class="blk"><h4>What we did</h4><p>${esc(x.did)}</p></div>
       <div class="blk"><h4>Why</h4><p class="why">${esc(x.why)}</p></div>
       <div class="blk"><h4>Input prompt${x.prompts.length > 1 ? "s" : ""}</h4><div class="prompts">${x.prompts.map(promptBox).join("")}</div>${x.promptNote ? `<span class="vcap">${esc(x.promptNote)}</span>` : ""}</div>`;
